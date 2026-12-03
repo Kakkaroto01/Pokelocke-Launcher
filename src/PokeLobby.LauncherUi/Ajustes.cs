@@ -161,6 +161,12 @@ public sealed class Ajustes
     /// <summary>Plantilla de argumentos; <c>{rom}</c> se sustituye por la ROM entrecomillada.</summary>
     public string SwitchArgumentos { get; set; } = "\"{rom}\"";
 
+    // ── Emulador externo de 3DS (azahar/Citra) ──
+    /// <summary>Ruta del ejecutable del emulador de 3DS (Citra, etc.). Si vacío, usa azahar del vendor.</summary>
+    public string TresDsRuta { get; set; } = "";
+    /// <summary>Plantilla de argumentos; <c>{rom}</c> se sustituye por la ROM entrecomillada.</summary>
+    public string TresDsArgumentos { get; set; } = "\"{rom}\"";
+
     /// <summary>
     /// Rutas candidatas de <c>ajustes.json</c>, por orden: la propia del launcher y, si no se
     /// puede escribir (permisos, CFA, OneDrive…), junto al ejecutable y en Documentos. La ruta

@@ -18,7 +18,17 @@ namespace PokeLobby.LauncherUi;
 /// </summary>
 public partial class SelectorPokemon : Window
 {
-    private readonly List<ObjetivoPkm> _objetivos;
+    private sealed record EntradaObjetivo(
+        UbicacionPkm Ubicacion,
+        ushort Species,
+        string Nombre,
+        int Nivel,
+        bool Shiny,
+        bool Debilitado,
+        string Etiqueta,
+        string Tooltip);
+
+    private readonly List<EntradaObjetivo> _objetivos;
     private readonly Dictionary<string, Border> _tarjetas = new(StringComparer.Ordinal);
     private UbicacionPkm? _elegido;
     private Border? _tarjetaElegida;
@@ -27,6 +37,33 @@ public partial class SelectorPokemon : Window
     public UbicacionPkm? Elegido => _elegido;
 
     public SelectorPokemon(string titulo, IEnumerable<ObjetivoPkm> objetivos)
+        : this(titulo, objetivos.Select(o =>
+        {
+            var p = o.Pkm;
+            var nombre = string.IsNullOrWhiteSpace(p.Nickname) ? NombreEspecie(p.Species) : p.Nickname;
+            return new EntradaObjetivo(
+                o.Ubicacion,
+                p.Species,
+                nombre,
+                p.CurrentLevel,
+                p.IsShiny,
+                o.Ubicacion.EsEquipo && p.Stat_HPCurrent <= 0,
+                o.Etiqueta(),
+                InfoPkm(p));
+        }))
+    {
+    }
+
+    public SelectorPokemon(
+        string titulo,
+        IEnumerable<(int PartyIndex, int Box, int Slot, ushort Species, string Nombre, int Nivel, bool Shiny, bool Debilitado, string Etiqueta, string Tooltip)> objetivos)
+        : this(titulo, objetivos.Select(o => new EntradaObjetivo(
+            new UbicacionPkm(o.PartyIndex, o.Box, o.Slot),
+            o.Species, o.Nombre, o.Nivel, o.Shiny, o.Debilitado, o.Etiqueta, o.Tooltip)))
+    {
+    }
+
+    private SelectorPokemon(string titulo, IEnumerable<EntradaObjetivo> objetivos)
     {
         InitializeComponent();
         _objetivos = objetivos.ToList();
@@ -95,7 +132,7 @@ public partial class SelectorPokemon : Window
 
     // ─────────────────────────── tarjeta de hueco ───────────────────────────
 
-    private Border CrearHueco(ObjetivoPkm? objetivo, UbicacionPkm ubi)
+    private Border CrearHueco(EntradaObjetivo? objetivo, UbicacionPkm ubi)
     {
         var borde = new Border
         {
@@ -122,7 +159,6 @@ public partial class SelectorPokemon : Window
             return borde;
         }
 
-        var pkm = objetivo.Pkm;
         var panel = new StackPanel();
 
         var imagen = new Image
@@ -131,17 +167,14 @@ public partial class SelectorPokemon : Window
             Height = 72,
             Stretch = Stretch.Uniform,
             HorizontalAlignment = HorizontalAlignment.Center,
-            ToolTip = objetivo.Etiqueta(),
+            ToolTip = objetivo.Etiqueta,
         };
-        _ = CargarSpriteAsync(pkm.Species, imagen);
+        _ = CargarSpriteAsync(objetivo.Species, imagen);
         panel.Children.Add(imagen);
 
-        var nombre = string.IsNullOrWhiteSpace(pkm.Nickname)
-            ? NombreEspecie(pkm.Species)
-            : pkm.Nickname;
         panel.Children.Add(new TextBlock
         {
-            Text = nombre,
+            Text = objetivo.Nombre,
             FontSize = 11.5,
             FontWeight = FontWeights.SemiBold,
             TextTrimming = TextTrimming.CharacterEllipsis,
@@ -149,15 +182,15 @@ public partial class SelectorPokemon : Window
             Foreground = (Brush)Application.Current.Resources["ColorTexto"],
         });
 
-        var detalles = "Nv" + pkm.CurrentLevel;
-        if (pkm.IsShiny) detalles += " ✨";
-        if (ubi.EsEquipo && pkm.Stat_HPCurrent <= 0) detalles += " ✖";
+        var detalles = "Nv" + objetivo.Nivel;
+        if (objetivo.Shiny) detalles += " ✨";
+        if (objetivo.Debilitado) detalles += " ✖";
         panel.Children.Add(new TextBlock
         {
             Text = detalles,
             FontSize = 10.5,
             HorizontalAlignment = HorizontalAlignment.Center,
-            Foreground = pkm.IsShiny
+            Foreground = objetivo.Shiny
                 ? new SolidColorBrush(Color.FromRgb(255, 203, 5))
                 : (Brush)Application.Current.Resources["ColorTextoSuave"],
         });
@@ -169,12 +202,12 @@ public partial class SelectorPokemon : Window
         {
             if (e.ClickCount >= 2) Aceptar();
         };
-        borde.ToolTip = new ToolTip         {             Content = new TextBlock { Text = InfoPkm(pkm), FontSize = 12, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Color.FromRgb(232, 232, 240)) },             Background = new SolidColorBrush(Color.FromRgb(22, 27, 41)),             BorderBrush = new SolidColorBrush(Color.FromRgb(58, 66, 88)),             BorderThickness = new Thickness(1),             Padding = new Thickness(10, 8, 10, 8),             HasDropShadow = true,             Placement = System.Windows.Controls.Primitives.PlacementMode.Mouse,         };
+        borde.ToolTip = new ToolTip         {             Content = new TextBlock { Text = objetivo.Tooltip, FontSize = 12, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Color.FromRgb(232, 232, 240)) },             Background = new SolidColorBrush(Color.FromRgb(22, 27, 41)),             BorderBrush = new SolidColorBrush(Color.FromRgb(58, 66, 88)),             BorderThickness = new Thickness(1),             Padding = new Thickness(10, 8, 10, 8),             HasDropShadow = true,             Placement = System.Windows.Controls.Primitives.PlacementMode.Mouse,         };
         _tarjetas[Clave(ubi)] = borde;
         return borde;
     }
 
-    private void Seleccionar(Border borde, UbicacionPkm ubi, ObjetivoPkm objetivo)
+    private void Seleccionar(Border borde, UbicacionPkm ubi, EntradaObjetivo objetivo)
     {
         if (_tarjetaElegida is not null)
         {
@@ -186,7 +219,7 @@ public partial class SelectorPokemon : Window
         borde.BorderThickness = new Thickness(2);
         _elegido = ubi;
         BtnAceptar.IsEnabled = true;
-        TxtSeleccion.Text = "Seleccionado: " + objetivo.Etiqueta();
+        TxtSeleccion.Text = "Seleccionado: " + objetivo.Etiqueta;
     }
 
     /// <summary>Información completa del Pokémon al pasar el ratón.</summary>

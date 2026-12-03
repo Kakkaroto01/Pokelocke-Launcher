@@ -74,4 +74,20 @@
     <Compile Remove="..\PokeLobby.PokeLocke\bin\**" />
   </ItemGroup>
 
+  <Target Name="CopiarMotorUsumExpansion" AfterTargets="Build">
+    <MSBuild Projects="..\PokeLobby.UsumExpansion\PokeLobby.UsumExpansion.csproj"
+             Targets="Build"
+             Properties="Configuration=$(Configuration)"
+             RemoveProperties="TargetFramework;RuntimeIdentifier;SelfContained" />
+    <Copy SourceFiles="..\PokeLobby.UsumExpansion\bin\$(Configuration)\net10.0\PokeLobby.UsumExpansion.dll"
+          DestinationFolder="$(OutDir)variantes"
+          SkipUnchangedFiles="true" />
+  </Target>
+
+  <Target Name="PublicarMotorUsumExpansion" AfterTargets="Publish">
+    <Copy SourceFiles="..\PokeLobby.UsumExpansion\bin\$(Configuration)\net10.0\PokeLobby.UsumExpansion.dll"
+          DestinationFolder="$(PublishDir)variantes"
+          SkipUnchangedFiles="true" />
+  </Target>
+
 </Project>

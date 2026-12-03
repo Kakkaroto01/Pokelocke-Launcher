@@ -387,7 +387,7 @@ public static class JuegosApp
         "Diamante", "Perla", "Platino",
         "Diamante brillante", "Perla Reluciente",
         "Blanco", "Negro", "Blanco 2", "Negro 2",
-        "X", "Y", "Sol", "Luna", "Ultrasol", "Ultraluna",
+        "X", "Y", "Sol", "Luna", "Ultrasol", "Ultraluna", "USUM Expanded",
         "Espada", "Escudo", "Escarlata", "Purpura",
     ];
 
@@ -429,6 +429,7 @@ public static class JuegosApp
         "luna" => new HashSet<GameVersionPoke> { GameVersionPoke.MN, GameVersionPoke.SM },
         "ultrasol" => new HashSet<GameVersionPoke> { GameVersionPoke.US, GameVersionPoke.USUM },
         "ultraluna" => new HashSet<GameVersionPoke> { GameVersionPoke.UM, GameVersionPoke.USUM },
+        "usumexpanded" => new HashSet<GameVersionPoke> { GameVersionPoke.US, GameVersionPoke.UM, GameVersionPoke.USUM },
         "espada" => new HashSet<GameVersionPoke> { GameVersionPoke.SW, GameVersionPoke.SWSH },
         "escudo" => new HashSet<GameVersionPoke> { GameVersionPoke.SH, GameVersionPoke.SWSH },
         "escarlata" => new HashSet<GameVersionPoke> { GameVersionPoke.SL, GameVersionPoke.SV },

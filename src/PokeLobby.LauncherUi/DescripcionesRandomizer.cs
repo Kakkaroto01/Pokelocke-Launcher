@@ -167,7 +167,7 @@ internal static class DescripcionesRandomizer
         ["trainers.mod"] = "Qué hacer con los equipos de los entrenadores: sin cambios, aleatorios, distribuidos por fuerza…",
         ["trainers.similarStrength"] = "Los equipos se cambian por otros de fuerza parecida.",
         ["trainers.percentageLevelModifier"] = "Casilla heredada del motor; en entrenadores la que se usa es «Activar modificador de nivel».",
-        ["liga.nivel100"] = "Pone a NIVEL 100 los 6 entrenadores de nivel más alto del juego (la liga), después de randomizar.",
+        ["liga.nivel100"] = "Pone a NIVEL 100 todos los Pokémon del Campeón y del Alto Mando (etiquetas CHAMPION*/ELITE* del motor), después de randomizar. No afecta al resto de entrenadores.",
         ["trainers.levelModified"] = "Activa el modificador de nivel de los entrenadores.",
         ["trainers.levelModifier"] = "PORCENTAJE que se aplica al nivel de los entrenadores: 40 = +40 % (nivel × 1,4). Se activa con la casilla «Activar modificador».",
         ["trainers.dificultadProgresiva"] = "Los entrenadores suben de nivel de forma progresiva según la zona.",

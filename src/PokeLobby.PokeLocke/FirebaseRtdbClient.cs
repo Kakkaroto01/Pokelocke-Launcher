@@ -551,5 +551,35 @@ public sealed class FirebaseRtdbClient : IDisposable, IColaFirebase
         }
     }
 
+    /// <summary>GET /{ruta}.json → texto JSON crudo ("null" si no existe).</summary>
+    public Task<string> LeerJsonAsync(string rutaSinExtension, CancellationToken ct = default)
+        => LeerRutaAsync($"{rutaSinExtension.Trim('/')}.json", ct);
+
+    /// <summary>PUT /{ruta}.json → guarda el objeto completo serializado como JSON.</summary>
+    public async Task GuardarJsonAsync(string rutaSinExtension, object valor, CancellationToken ct = default)
+    {
+        var json = JsonSerializer.Serialize(valor, Json);
+        using var respuesta = await EnviarConAuthAsync(token => new HttpRequestMessage(
+            HttpMethod.Put,
+            ConAuth($"{rutaSinExtension.Trim('/')}.json", token))
+        {
+            Content = new StringContent(json, Encoding.UTF8, "application/json"),
+        }, ct: ct);
+        respuesta.EnsureSuccessStatusCode();
+    }
+
+    /// <summary>PATCH /{ruta}.json → actualiza solo los campos incluidos en el objeto.</summary>
+    public async Task ParchearJsonAsync(string rutaSinExtension, object patch, CancellationToken ct = default)
+    {
+        var json = JsonSerializer.Serialize(patch, Json);
+        using var respuesta = await EnviarConAuthAsync(token => new HttpRequestMessage(
+            new HttpMethod("PATCH"),
+            ConAuth($"{rutaSinExtension.Trim('/')}.json", token))
+        {
+            Content = new StringContent(json, Encoding.UTF8, "application/json"),
+        }, ct: ct);
+        respuesta.EnsureSuccessStatusCode();
+    }
+
     public void Dispose() => _http.Dispose();
 }

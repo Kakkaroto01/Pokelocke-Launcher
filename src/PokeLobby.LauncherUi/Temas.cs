@@ -1,205 +1,209 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
-using System.Linq;
+using System.Media;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
 namespace PokeLobby.LauncherUi;
 
-/// <summary>
-/// Temas de ACENTO del launcher, replicados del original (AccentThemeService): 16 presets
-/// que recolorean la interfaz mediante recursos de WPF. Evidencia REA:
-/// PokeLobbyLauncher.Services.AccentThemeService.Presets (16 colores).
-/// </summary>
+/// <summary>Tema de acento (16 presets), réplica de <c>AccentThemeService</c> del original.</summary>
 public static class TemaAcento
 {
-    /// <summary>16 acentos del original.</summary>
     public static readonly string[] Presets =
     [
-        "#E3350D", "#F57D31", "#FFCB05", "#7AC74C",
-        "#4CAF50", "#00C2A8", "#3B82F6", "#6366F1",
-        "#8B5CF6", "#D946EF", "#EC4899", "#F43F5E",
-        "#FF9F1C", "#14B8A6", "#A3E635", "#94A3B8",
+        "Rojo", "Rosa", "Púrpura", "Índigo", "Azul", "Celeste", "Verde azulado", "Verde",
+        "Lima", "Ámbar", "Naranja", "Naranja oscuro", "Marrón", "Gris", "Gris azulado", "Negro"
     ];
 
-    public static Color ColorDe(int indice)
-        => (Color)ColorConverter.ConvertFromString(Presets[Math.Clamp(indice, 0, Presets.Length - 1)]);
+    private static int _indice = 0;
+    public static int Indice => _indice;
 
-    /// <summary>Aplica el acento a los recursos de la aplicación (AcentoBrush y derivados).</summary>
+    private static readonly SolidColorBrush[] ColoresCache = Presets.Select(ColorDesdeNombre).ToArray();
+
     public static void Apply(int indice)
     {
-        var c = ColorDe(indice);
-        Set("ColorAcento", c);
-        Set("AcentoBrush", new SolidColorBrush(c));
-        Set("AcentoSuaveBrush", new SolidColorBrush(Color.FromArgb(48, c.R, c.G, c.B)));
-        Set("AcentoBordeBrush", new SolidColorBrush(Color.FromArgb(160, c.R, c.G, c.B)));
-        // degradado del título/hero
-        var grad = new LinearGradientBrush(
-            Color.FromArgb(255, (byte)Math.Min(255, c.R + 40), (byte)Math.Min(255, c.G + 40), (byte)Math.Min(255, c.B + 40)),
-            Color.FromArgb(255, c.R, c.G, c.B), 0);
-        Set("AcentoGradienteBrush", grad);
+        _indice = Math.Clamp(indice, 0, Presets.Length - 1);
+        var color = ColoresCache[_indice];
+        Application.Current.Resources["AcentoBrush"] = color;
+        Application.Current.Resources["AcentoColor"] = color.Color;
     }
 
-    private static void Set(string clave, object valor)
+    public static SolidColorBrush ColorDe(int indice) => ColoresCache[Math.Clamp(indice, 0, Presets.Length - 1)];
+
+    private static SolidColorBrush ColorDesdeNombre(string nombre)
     {
-        if (Application.Current is not null)
-            Application.Current.Resources[clave] = valor;
+        // Colores Material Design aproximados
+        return nombre switch
+        {
+            "Rojo" => new SolidColorBrush(Color.FromRgb(0xEF, 0x53, 0x50)),
+            "Rosa" => new SolidColorBrush(Color.FromRgb(0xEC, 0x40, 0x7A)),
+            "Púrpura" => new SolidColorBrush(Color.FromRgb(0xAB, 0x47, 0xBC)),
+            "Índigo" => new SolidColorBrush(Color.FromRgb(0x7E, 0x57, 0xC2)),
+            "Azul" => new SolidColorBrush(Color.FromRgb(0x42, 0xA5, 0xF5)),
+            "Celeste" => new SolidColorBrush(Color.FromRgb(0x29, 0xB6, 0xF6)),
+            "Verde azulado" => new SolidColorBrush(Color.FromRgb(0x26, 0xA6, 0x9A)),
+            "Verde" => new SolidColorBrush(Color.FromRgb(0x66, 0xBB, 0x6A)),
+            "Lima" => new SolidColorBrush(Color.FromRgb(0xD4, 0xE1, 0x57)),
+            "Ámbar" => new SolidColorBrush(Color.FromRgb(0xFF, 0xCA, 0x28)),
+            "Naranja" => new SolidColorBrush(Color.FromRgb(0xFF, 0xA7, 0x26)),
+            "Naranja oscuro" => new SolidColorBrush(Color.FromRgb(0xFF, 0x70, 0x43)),
+            "Marrón" => new SolidColorBrush(Color.FromRgb(0x8D, 0x6E, 0x63)),
+            "Gris" => new SolidColorBrush(Color.FromRgb(0x9E, 0x9E, 0x9E)),
+            "Gris azulado" => new SolidColorBrush(Color.FromRgb(0x78, 0x90, 0x9C)),
+            "Negro" => new SolidColorBrush(Color.FromRgb(0x21, 0x21, 0x21)),
+            _ => new SolidColorBrush(Colors.White),
+        };
     }
 }
 
-/// <summary>
-/// Fondo del launcher, replicado del original (BackgroundThemeService): 8 presets de color,
-/// imagen o vídeo (mp4) con audio y volumen, y un «velo» para mantener la legibilidad.
-/// Evidencia REA: PokeLobbyLauncher.Services.BackgroundThemeService (Presets de 8 colores,
-/// bgtheme.txt / bgimagen.txt / bgvideo_audio.txt, AplicarImagen + MediaElement).
-/// </summary>
+/// <summary>Tema de fondo (8 presets + imagen/vídeo), réplica de <c>BackgroundThemeService</c> del original.</summary>
 public static class TemaFondo
 {
-    /// <summary>8 fondos del original.</summary>
     public static readonly string[] Presets =
     [
-        "#181D2A", "#16161A", "#16281F", "#231630",
-        "#2E161F", "#2C2116", "#162C2C", "#1D232A",
+        "Obsidiana", "Pizarra", "Grafito", "Medianoche", "Bosque", "Terracota", "Vino", "Azul petróleo"
     ];
 
-    public static Color ColorDe(int indice)
-        => (Color)ColorConverter.ConvertFromString(Presets[Math.Clamp(indice, 0, Presets.Length - 1)]);
+    private static int _indice = 0;
+    public static int Indice => _indice;
 
-    /// <summary>Ruta actual de imagen o vídeo de fondo (null = solo color).</summary>
-    public static string? ImagenActual { get; private set; }
+    public static ImageBrush? ImagenActual { get; private set; }
+    public static MediaPlayer? VideoPlayer { get; private set; }
+    public static bool EsVideo => VideoPlayer is not null;
 
-    public static bool EsVideo => ImagenActual is not null &&
-        string.Equals(Path.GetExtension(ImagenActual), ".mp4", StringComparison.OrdinalIgnoreCase);
+    private static readonly SolidColorBrush[] ColoresCache = Presets.Select(ColorDesdeNombre).ToArray();
 
-    public static string? VideoActual => EsVideo ? ImagenActual : null;
-
-    public static bool VideoConSonido { get; private set; }
-    public static int VideoVolumen { get; private set; } = 50;
-
-    /// <summary>Se dispara cuando cambia el fondo (color o imagen).</summary>
-    public static event Action? FondoCambiado;
-
-    /// <summary>Aplica el preset de color + el velo sobre la imagen/vídeo si lo hay.</summary>
     public static void Apply(int indice)
     {
-        var c = ColorDe(indice);
-        var oscuro = Oscurecer(c, 0.55);
-        // Recursos de PINCEL (las vistas usan DynamicResource sobre brushes)
-        Set("ColorFondo", new SolidColorBrush(oscuro));
-        Set("ColorPanel", new SolidColorBrush(c));
-        Set("ColorPanelVelo", new SolidColorBrush(Color.FromArgb(235, c.R, c.G, c.B)));
-        Set("ColorPanelSolido", new SolidColorBrush(c));
-        Set("FondoVeloBrush", ImagenActual is null
-            ? new SolidColorBrush(Colors.Transparent)
-            : new SolidColorBrush(Color.FromArgb(196, oscuro.R, oscuro.G, oscuro.B)));
+        _indice = Math.Clamp(indice, 0, Presets.Length - 1);
+        var color = ColoresCache[_indice];
+        Application.Current.Resources["ColorFondo"] = color;
+        Application.Current.Resources["ColorFondoBrush"] = color;
     }
 
-    /// <summary>Aplica una imagen o vídeo de fondo (null = quitar). Devuelve false si no es válido.</summary>
+    public static SolidColorBrush ColorDe(int indice) => ColoresCache[Math.Clamp(indice, 0, Presets.Length - 1)];
+
+    private static SolidColorBrush ColorDesdeNombre(string nombre)
+    {
+        return nombre switch
+        {
+            "Obsidiana" => new SolidColorBrush(Color.FromRgb(0x12, 0x12, 0x1F)),
+            "Pizarra" => new SolidColorBrush(Color.FromRgb(0x1E, 0x1E, 0x2E)),
+            "Grafito" => new SolidColorBrush(Color.FromRgb(0x25, 0x25, 0x35)),
+            "Medianoche" => new SolidColorBrush(Color.FromRgb(0x0D, 0x1B, 0x2A)),
+            "Bosque" => new SolidColorBrush(Color.FromRgb(0x1A, 0x2A, 0x1A)),
+            "Terracota" => new SolidColorBrush(Color.FromRgb(0x3D, 0x1E, 0x1A)),
+            "Vino" => new SolidColorBrush(Color.FromRgb(0x2A, 0x12, 0x1E)),
+            "Azul petróleo" => new SolidColorBrush(Color.FromRgb(0x0F, 0x2C, 0x3A)),
+            _ => new SolidColorBrush(Colors.Black),
+        };
+    }
+
+    /// <summary>Aplica una imagen o vídeo como fondo. null = solo color del preset.</summary>
     public static bool AplicarImagen(string? ruta)
     {
-        if (string.IsNullOrWhiteSpace(ruta))
+        try
         {
+            VideoPlayer?.Stop();
+            VideoPlayer?.Close();
+            VideoPlayer = null;
             ImagenActual = null;
-            Set("FondoAppImagen", null);
-            AplicarVelo(null);
-            FondoCambiado?.Invoke();
-            return true;
+
+            if (string.IsNullOrWhiteSpace(ruta))
+            {
+                Apply(_indice); // vuelve al color sólido
+                return true;
+            }
+
+            var ext = Path.GetExtension(ruta).ToLowerInvariant();
+            if (ext is ".mp4" or ".mkv" or ".webm")
+            {
+                var player = new MediaPlayer { Volume = 0 };
+                player.Open(new Uri(ruta, UriKind.Absolute));
+                player.MediaEnded += (_, _) => player.Position = TimeSpan.Zero;
+                player.Play();
+                VideoPlayer = player;
+                var videoBrush = new VideoDrawing { Player = player, Rect = new Rect(0, 0, 1, 1) };
+                Application.Current.Resources["ColorFondo"] = new DrawingBrush(videoBrush) { Stretch = Stretch.UniformToFill };
+                Application.Current.Resources["ColorFondoBrush"] = new DrawingBrush(videoBrush) { Stretch = Stretch.UniformToFill };
+                return true;
+            }
+            else if (ext is ".png" or ".jpg" or ".jpeg" or ".webp" or ".bmp")
+            {
+                var bitmap = new BitmapImage(new Uri(ruta, UriKind.Absolute));
+                var imgBrush = new ImageBrush(bitmap) { Stretch = Stretch.UniformToFill };
+                Application.Current.Resources["ColorFondo"] = imgBrush;
+                Application.Current.Resources["ColorFondoBrush"] = imgBrush;
+                ImagenActual = imgBrush;
+                return true;
+            }
+            return false;
         }
-        if (!File.Exists(ruta)) return false;
-        if (string.Equals(Path.GetExtension(ruta), ".mp4", StringComparison.OrdinalIgnoreCase))
-        {
-            ImagenActual = ruta;
-            Set("FondoAppImagen", null);
-            AplicarVelo(null);
-            FondoCambiado?.Invoke();
-            return true;
-        }
-        var bmp = CargarBitmap(ruta);
-        if (bmp is null) return false;
-        ImagenActual = ruta;
-        Set("FondoAppImagen", bmp);
-        AplicarVelo(bmp);
-        FondoCambiado?.Invoke();
-        return true;
+        catch { return false; }
     }
 
     public static void GuardarAudioVideo(bool conSonido, int volumen)
     {
-        VideoConSonido = conSonido;
-        VideoVolumen = Math.Clamp(volumen, 0, 100);
-    }
-
-    private static void AplicarVelo(BitmapImage? _)
-        => Set("FondoVeloBrush", ImagenActual is null
-            ? new SolidColorBrush(Colors.Transparent)
-            : new SolidColorBrush(Color.FromArgb(196, Oscurecer(ColorDe(0), 0.55).R,
-                Oscurecer(ColorDe(0), 0.55).G, Oscurecer(ColorDe(0), 0.55).B)));
-
-    private static BitmapImage? CargarBitmap(string ruta)
-    {
-        try
-        {
-            var bmp = new BitmapImage();
-            bmp.BeginInit();
-            bmp.CacheOption = BitmapCacheOption.OnLoad;
-            bmp.UriSource = new Uri(ruta, UriKind.Absolute);
-            bmp.DecodePixelWidth = 2560;
-            bmp.EndInit();
-            bmp.Freeze();
-            return bmp;
-        }
-        catch { return null; }
-    }
-
-    private static Color Oscurecer(Color c, double factor)
-        => Color.FromRgb((byte)(c.R * factor), (byte)(c.G * factor), (byte)(c.B * factor));
-
-    private static void Set(string clave, object? valor)
-    {
-        if (Application.Current is not null)
-            Application.Current.Resources[clave] = valor;
+        if (VideoPlayer is null) return;
+        VideoPlayer.Volume = conSonido ? Math.Clamp(volumen, 0, 100) / 100.0 : 0;
     }
 }
 
-/// <summary>Sonidos de navegación del original (tonos sintetizados al hover/click) — versión simple.</summary>
+/// <summary>Sonidos UI sintetizados (hover/click), réplica del original.</summary>
 public static class SonidosUi
 {
     public static bool Activados { get; set; } = true;
 
-    public static void Hover() => Tono(1360, 90, 0.05);
-    public static void Click() => Tono(1720, 140, 0.07);
+    private static byte[] GenerarTono(float frecuenciaHz, int duracionMs, float volumen = 0.1f)
+    {
+        var sampleRate = 44100;
+        var samples = sampleRate * duracionMs / 1000;
+        var bytes = new byte[44 + samples * 2];
+        using var ms = new MemoryStream(bytes);
+        using var bw = new BinaryWriter(ms);
+        // WAV header
+        bw.Write("RIFF"u8); bw.Write(bytes.Length - 8); bw.Write("WAVE"u8);
+        bw.Write("fmt "u8); bw.Write(16); bw.Write((short)1); bw.Write((short)1); bw.Write(sampleRate);
+        bw.Write(sampleRate * 2); bw.Write((short)2); bw.Write((short)16);
+        bw.Write("data"u8); bw.Write(samples * 2);
+        for (int i = 0; i < samples; i++)
+        {
+            var t = (double)i / sampleRate;
+            var sample = (short)(volumen * short.MaxValue * Math.Sin(2 * Math.PI * frecuenciaHz * t));
+            bw.Write(sample);
+        }
+        return bytes;
+    }
 
-    private static void Tono(double frecuencia, int milisegundos, double volumen)
+    private static readonly byte[] TonoHover = GenerarTono(1200, 40);
+    private static readonly byte[] TonoClick = GenerarTono(800, 60);
+
+    public static void PlayHover()
     {
         if (!Activados) return;
         try
         {
-            var sr = 44100;
-            var n = sr * milisegundos / 1000;
-            var datos = new byte[n * 2];
-            for (var i = 0; i < n; i++)
-            {
-                var t = (double)i / sr;
-                var env = Math.Pow(1.0 - (double)i / n, 2.0);
-                var muestra = (short)(Math.Sin(2 * Math.PI * frecuencia * t) * env * volumen * 32767);
-                datos[i * 2] = (byte)(muestra & 0xFF);
-                datos[i * 2 + 1] = (byte)((muestra >> 8) & 0xFF);
-            }
-            using var ms = new MemoryStream();
-            using var bw = new BinaryWriter(ms);
-            bw.Write("RIFF"u8); bw.Write(36 + datos.Length); bw.Write("WAVE"u8);
-            bw.Write("fmt "u8); bw.Write(16); bw.Write((short)1); bw.Write((short)1);
-            bw.Write(sr); bw.Write(sr * 2); bw.Write((short)2); bw.Write((short)16);
-            bw.Write("data"u8); bw.Write(datos.Length); bw.Write(datos);
-            ms.Position = 0;
-            var player = new System.Media.SoundPlayer(new MemoryStream(ms.ToArray()));
+            var ms = new MemoryStream(TonoHover);
+            var player = new SoundPlayer(ms);
             player.Play();
         }
-        catch { /* sin audio disponible */ }
+        catch { }
+    }
+
+    public static void PlayClick()
+    {
+        if (!Activados) return;
+        try
+        {
+            var ms = new MemoryStream(TonoClick);
+            var player = new SoundPlayer(ms);
+            player.Play();
+        }
+        catch { }
     }
 }
+
 /// <summary>
 /// Configuración del emulador EXTERNO de Switch: delega en <see cref="PokeLobby.PokeLocke.EmuladorSwitchConfig"/>
 /// (lógica pura testeable); aquí solo se guarda el estado de la sesión de UI.
@@ -227,6 +231,35 @@ public static class EmuladorSwitch
         => PokeLobby.PokeLocke.EmuladorSwitchConfig.ConstruirArgumentos(rom, plantilla ?? Argumentos);
 
     public static bool Configurado => PokeLobby.PokeLocke.EmuladorSwitchConfig.Configurado(Ruta);
+}
+
+/// <summary>
+/// Configuración del emulador EXTERNO de 3DS (azahar/Citra): delega en <see cref="PokeLobby.PokeLocke.Emulador3DSConfig"/>
+/// (lógica pura testeable); aquí solo se guarda el estado de la sesión de UI.
+/// </summary>
+public static class Emulador3DS
+{
+    public const string ArgumentosPorDefecto = PokeLobby.PokeLocke.Emulador3DSConfig.ArgumentosPorDefecto;
+
+    public static string Ruta { get; private set; } = "";
+    public static string Argumentos { get; private set; } = ArgumentosPorDefecto;
+
+    public static bool EsElLauncher(string? ruta) => PokeLobby.PokeLocke.Emulador3DSConfig.EsElLauncher(ruta);
+
+    public static void Cargar(string ruta, string argumentos)
+    {
+        Ruta = PokeLobby.PokeLocke.Emulador3DSConfig.NormalizarRuta(ruta);
+        Argumentos = PokeLobby.PokeLocke.Emulador3DSConfig.NormalizarArgumentos(argumentos);
+    }
+
+    public static void GuardarRuta(string ruta) => Ruta = PokeLobby.PokeLocke.Emulador3DSConfig.NormalizarRuta(ruta);
+    public static void GuardarArgumentos(string argumentos)
+        => Argumentos = PokeLobby.PokeLocke.Emulador3DSConfig.NormalizarArgumentos(argumentos);
+
+    public static string ConstruirArgumentos(string rom, string? plantilla = null)
+        => PokeLobby.PokeLocke.Emulador3DSConfig.ConstruirArgumentos(rom, plantilla ?? Argumentos);
+
+    public static bool Configurado => PokeLobby.PokeLocke.Emulador3DSConfig.Configurado(Ruta);
 }
 
 /// <summary>Detección de consola por extensión (delega en la lógica pura testeable).</summary>

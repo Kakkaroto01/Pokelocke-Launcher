@@ -1,8 +1,10 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using Microsoft.Win32;
+using PokeLobby.PokeLocke;
 using PokeLobby.Watcher;
 
 namespace PokeLobby.LauncherUi;
@@ -24,6 +26,10 @@ public partial class AddRomDialog : Window
         InitializeComponent();
         _ajustes = ajustes;
         CmbConsola.SelectedIndex = 0;
+
+        // Poblar la lista de juegos manuales desde JuegosApp
+        CmbJuegoManual.ItemsSource = JuegosApp.Nombres.OrderBy(n => n).ToList();
+
         if (!string.IsNullOrEmpty(romPrellenada))
         {
             TxtRom.Text = romPrellenada;
@@ -42,11 +48,23 @@ public partial class AddRomDialog : Window
         if (string.IsNullOrEmpty(TxtSave.Text))
             TxtSave.Text = Path.GetDirectoryName(ruta) ?? "";
 
-        var juego = PokeLobby.PokeLocke.DetectorJuegoRom.Detectar(ruta);
-        TxtJuego.Text = string.IsNullOrEmpty(juego) ? "no detectado (puedes añadir la carátula a mano)" : juego;
+        var juegoDetectado = PokeLobby.PokeLocke.DetectorJuegoRom.Detectar(ruta);
+        TxtJuego.Text = string.IsNullOrEmpty(juegoDetectado) ? "no detectado (puedes elegir manualmente abajo)" : juegoDetectado;
 
+        // Si hay juego detectado, preseleccionarlo en el combo manual
+        if (!string.IsNullOrEmpty(juegoDetectado))
+        {
+            CmbJuegoManual.SelectedItem = juegoDetectado;
+        }
+
+        ActualizarCaratulaSugerida(juegoDetectado, Path.GetFileNameWithoutExtension(ruta));
+    }
+
+    /// <summary>Actualiza la carátula sugerida basándose en el juego (detectado o manual) y el nombre de la ROM.</summary>
+    private void ActualizarCaratulaSugerida(string? juego, string nombreRom)
+    {
         var caratula = PokeLobby.PokeLocke.Caratulas.Buscar(_ajustes.DatosDir,
-            [juego, Path.GetFileNameWithoutExtension(ruta)]);
+            [juego, nombreRom]);
         if (caratula is not null)
         {
             TxtCaratula.Text = caratula;
@@ -55,6 +73,14 @@ public partial class AddRomDialog : Window
         else
         {
             TxtCaratulaEstado.Text = "Sin carátula automática: puedes elegir una imagen o continuar sin carátula.";
+        }
+    }
+
+    private void CmbJuegoManual_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (CmbJuegoManual.SelectedItem is string juegoManual)
+        {
+            ActualizarCaratulaSugerida(juegoManual, TxtNombre.Text);
         }
     }
 
@@ -161,7 +187,22 @@ public partial class AddRomDialog : Window
             }
         }
 
-        var juego = PokeLobby.PokeLocke.DetectorJuegoRom.Detectar(rom);
+        // Prioridad: juego manual > juego detectado
+        var juegoManual = CmbJuegoManual.SelectedItem as string ?? CmbJuegoManual.Text;
+        var juegoDetectado = PokeLobby.PokeLocke.DetectorJuegoRom.Detectar(rom);
+        var juegoFinal = !string.IsNullOrWhiteSpace(juegoManual) ? juegoManual.Trim() : juegoDetectado;
+
+        // Si el usuario eligió un juego manual que no coincide con la consola detectada, avisar
+        var consolaEsperada = ConsolaDeJuego(juegoFinal);
+        if (consolaEsperada is not null && !string.Equals(consola, consolaEsperada, StringComparison.OrdinalIgnoreCase))
+        {
+            var resp = MessageBox.Show(this,
+                $"El juego «{juegoFinal}» suele ser de {consolaEsperada}, pero la ROM tiene extensión de {consola}.\n" +
+                $"¿Continuar anyway? (La consola se usará para elegir el emulador, el juego para la app/cartas).",
+                "Consola y juego no coinciden", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+            if (resp != MessageBoxResult.Yes) return;
+        }
+
         Resultado = new RomEntry
         {
             Name = string.IsNullOrWhiteSpace(TxtNombre.Text) ? Path.GetFileNameWithoutExtension(rom) : TxtNombre.Text.Trim(),
@@ -169,11 +210,30 @@ public partial class AddRomDialog : Window
             RomPath = rom,
             SavePath = carpetaSave,
             CoverPath = TxtCaratula.Text.Trim(),
-            DetectedGame = string.IsNullOrEmpty(juego) ? "" : juego,
+            DetectedGame = juegoFinal,
             LastPlayed = "Never",
         };
+        Resultado.PkhexVariant = PokeLobby.PokeLocke.PkhexVariants.ObtenerVarianteParaRom(Resultado);
         DialogResult = true;
         Close();
+    }
+
+    /// <summary>Consola esperada para un juego (para validar coherencia con la ROM).</summary>
+    private static string? ConsolaDeJuego(string? juego)
+    {
+        var n = JuegosApp.Normalizar(juego ?? "");
+        if (n.Length == 0) return null;
+        if (n is "x" or "y" or "or" or "as" or "sol" or "lun" or "us" or "um" or "usumexpanded"
+            || n.Contains("rubi omega") || n.Contains("zafiro alfa") || n.Contains("ultrasol") || n.Contains("ultraluna"))
+            return "3DS";
+        if (n is "negro" or "blanco" or "negro 2" or "blanco 2" or "diamante" or "perla" or "platino"
+            || n.Contains("heartgold") || n.Contains("soulsilver") || n.Contains("oro heartgold") || n.Contains("plata alma"))
+            return "DS";
+        if (n is "rubi" or "zafiro" or "esmeralda" or "rojo fuego" or "verde hoja" or "amarillo" or "oro" or "plata" or "cristal" or "rojo" or "azul")
+            return "GBA";
+        if (n is "espada" or "escudo" or "escarlata" or "purpura")
+            return "Switch";
+        return null;
     }
 
     private void Avisar(string texto)

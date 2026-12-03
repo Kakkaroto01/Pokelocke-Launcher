@@ -8,5 +8,6 @@
   <Project Path="PokeLobby.Randomizer/PokeLobby.Randomizer.csproj" />
   <Project Path="PokeLobby.Shared/PokeLobby.Shared.csproj" />
   <Project Path="PokeLobby.Tests/PokeLobby.Tests.csproj" />
+  <Project Path="PokeLobby.UsumExpansion/PokeLobby.UsumExpansion.csproj" />
   <Project Path="PokeLobby.Watcher/PokeLobby.Watcher.csproj" />
 </Solution>

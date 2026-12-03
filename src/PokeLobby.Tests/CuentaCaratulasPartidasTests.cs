@@ -161,6 +161,24 @@ public class CaratulasTests
     }
 
     [Fact]
+    public void Buscar_EncuentraUSUMExpanded()
+    {
+        var datos = Path.Combine(AppContext.BaseDirectory, "tmp-tests", "usum-" + Guid.NewGuid().ToString("N"));
+        var covers = Caratulas.CarpetaDe(datos);
+        Directory.CreateDirectory(covers);
+        File.WriteAllText(Path.Combine(covers, "USUM_expanded.png"), "x");
+
+        // Buscar por nombre del juego
+        Assert.Equal(Path.Combine(covers, "USUM_expanded.png"), Caratulas.Buscar(datos, ["USUM Expanded"]));
+        // Buscar por alias inglés
+        Assert.Equal(Path.Combine(covers, "USUM_expanded.png"), Caratulas.Buscar(datos, ["USUM Expanded"]));
+        // Buscar por nombre de archivo
+        Assert.Equal(Path.Combine(covers, "USUM_expanded.png"), Caratulas.Buscar(datos, ["USUM_Expanded"]));
+
+        Directory.Delete(datos, recursive: true);
+    }
+
+    [Fact]
     public void Buscar_EncuentraAnilAunqueElArchivoLlevaTilde()
     {
         var datos = Path.Combine(AppContext.BaseDirectory, "tmp-tests", "anil-" + Guid.NewGuid().ToString("N"));
@@ -188,6 +206,8 @@ public class DetectorJuegoRomTests
     [InlineData(@"C:\x\Pokemon Y (USA).3ds", "Y")]
     [InlineData(@"C:\x\Pokemon Añil.gba", "Añil")]
     [InlineData(@"C:\x\Pokemon Anil.gba", "Añil")]
+    [InlineData(@"C:\x\Pokemon USUM Expanded.3ds", "USUM Expanded")]
+    [InlineData(@"C:\x\USUM_Expanded.3ds", "USUM Expanded")]
     [InlineData(@"C:\x\juego-desconocido.nds", "")]
     public void DetectaTitulos(string ruta, string esperado)
         => Assert.Equal(esperado, DetectorJuegoRom.Detectar(ruta));

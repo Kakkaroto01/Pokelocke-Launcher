@@ -72,6 +72,31 @@ public static class EmuladorSwitchConfig
 }
 
 /// <summary>
+/// Configuración del emulador EXTERNO de 3DS (azahar/Citra), permite elegir emulador alternativo
+/// al incluido en vendor (azahar). Misma lógica que Switch: ruta del .exe, plantilla <c>{rom}</c>
+/// y bloqueo del propio launcher.
+/// </summary>
+public static class Emulador3DSConfig
+{
+    public const string ArgumentosPorDefecto = "\"{rom}\"";
+
+    /// <summary>¿La ruta apunta al propio launcher? (no permitir elegirlo).</summary>
+    public static bool EsElLauncher(string? ruta) => EmuladorSwitchConfig.EsElLauncher(ruta);
+
+    /// <summary>Normaliza la ruta (vacía si es el launcher o nula).</summary>
+    public static string NormalizarRuta(string? ruta) => EmuladorSwitchConfig.NormalizarRuta(ruta);
+
+    /// <summary>Normaliza los argumentos (plantilla por defecto si están vacíos).</summary>
+    public static string NormalizarArgumentos(string? argumentos) => EmuladorSwitchConfig.NormalizarArgumentos(argumentos);
+
+    /// <summary>Construye argumentos sustituyendo <c>{rom}</c> o añadiendo la ROM al final.</summary>
+    public static string ConstruirArgumentos(string rom, string? plantilla = null) => EmuladorSwitchConfig.ConstruirArgumentos(rom, plantilla);
+
+    /// <summary>¿Está configurado y el ejecutable existe?</summary>
+    public static bool Configurado(string? ruta) => EmuladorSwitchConfig.Configurado(ruta);
+}
+
+/// <summary>
 /// Argumentos de lanzamiento del emulador, replicados del original
 /// (evidencia REA: <c>EmulatorService.Launch</c> → <c>Arguments = (consoleName == "Switch")
 /// ? EmuladorExternoService.ArgumentosPara(romPath) : ("\"" + romPath + "\"")</c>).
@@ -81,11 +106,14 @@ public static class LanzamientoEmulador
     /// <summary>
     /// GBA/DS/3DS: la ROM entrecomillada como ÚNICO argumento (melonDS/mGBA/azahar la abren así).
     /// Switch: la plantilla configurada del emulador externo.
+    /// 3DS: la plantilla configurada del emulador externo si existe, si no ROM entrecomillada.
     /// </summary>
-    public static string Argumentos(string consola, string rom, string? switchArgs = null)
+    public static string Argumentos(string consola, string rom, string? switchArgs = null, string? tresDsArgs = null)
         => string.Equals(consola, "Switch", StringComparison.OrdinalIgnoreCase)
             ? EmuladorSwitchConfig.ConstruirArgumentos(rom, switchArgs)
-            : "\"" + rom + "\"";
+            : string.Equals(consola, "3DS", StringComparison.OrdinalIgnoreCase)
+                ? Emulador3DSConfig.ConstruirArgumentos(rom, tresDsArgs)
+                : "\"" + rom + "\"";
 }
 
 /// <summary>

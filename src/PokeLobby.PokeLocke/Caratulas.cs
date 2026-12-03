@@ -140,6 +140,7 @@ public static class Caratulas
         ("sun", "sol"), ("moon", "luna"), ("ultra sun", "ultrasol"), ("ultra moon", "ultraluna"),
         ("omega ruby", "rubi omega"), ("alpha sapphire", "zafiro alfa"),
         ("sword", "espada"), ("shield", "escudo"),
+        ("usum expanded", "usum_expanded"),
     ];
 
     /// <summary>
@@ -229,6 +230,7 @@ public static class DetectorJuegoRom
         ("sun", "Sun"), ("sol", "Sun"), ("moon", "Moon"), ("luna", "Moon"),
         ("ultra sun", "Ultra Sun"), ("ultra sol", "Ultra Sun"), ("ultrasun", "Ultra Sun"), ("ultrasol", "Ultra Sun"),
         ("ultra moon", "Ultra Moon"), ("ultra luna", "Ultra Moon"), ("ultramoon", "Ultra Moon"), ("ultraluna", "Ultra Moon"),
+        ("usum expanded", "USUM Expanded"), ("usum_expanded", "USUM Expanded"),
         ("sword", "Sword"), ("espada", "Sword"), ("shield", "Shield"), ("escudo", "Shield"),
         ("brilliant diamond", "Brilliant Diamond"), ("shining pearl", "Shining Pearl"),
         ("scarlet", "Scarlet"), ("violet", "Violet"), ("escarlata", "Scarlet"), ("purpura", "Violet"),

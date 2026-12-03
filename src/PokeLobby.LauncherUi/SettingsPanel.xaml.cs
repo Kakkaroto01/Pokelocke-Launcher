@@ -32,6 +32,8 @@ public partial class SettingsPanel : UserControl
     {
         TxtSwitchExe.Text = _ajustes.SwitchRuta;
         TxtSwitchArgs.Text = _ajustes.SwitchArgumentos;
+        Txt3DSExe.Text = _ajustes.TresDsRuta;
+        Txt3DSArgs.Text = _ajustes.TresDsArgumentos;
         TxtVendor.Text = _ajustes.VendorDir;
         TxtDatos.Text = _ajustes.DatosDir;
         TxtFirebaseUrl.Text = _ajustes.FirebaseUrl;
@@ -46,6 +48,7 @@ public partial class SettingsPanel : UserControl
         ConstruirFondos();
         ActualizarEstadoFondo();
         ActualizarAvisoSwitch();
+        ActualizarAviso3DS();
     }
 
     // ─────────────────────────── tema de acento ───────────────────────────
@@ -65,7 +68,7 @@ public partial class SettingsPanel : UserControl
                 Width = 34, Height = 34, CornerRadius = new CornerRadius(17),
                 Margin = new Thickness(0, 0, 8, 10),
                 Cursor = Cursors.Hand,
-                Background = new SolidColorBrush(c),
+                Background = c,
                 ToolTip = TemaAcento.Presets[i],
                 BorderBrush = (Brush)FindResource("ColorBordeVariant"),
                 BorderThickness = new Thickness(1),
@@ -99,7 +102,7 @@ public partial class SettingsPanel : UserControl
                 Width = 30, Height = 30, CornerRadius = new CornerRadius(15),
                 Margin = new Thickness(0, 0, 8, 4),
                 Cursor = Cursors.Hand,
-                Background = new SolidColorBrush(c),
+                Background = c,
                 ToolTip = TemaFondo.Presets[i],
                 BorderBrush = (Brush)FindResource("ColorBordeVariant"),
                 BorderThickness = new Thickness(1),
@@ -126,9 +129,9 @@ public partial class SettingsPanel : UserControl
         var presetNombre = _ajustes.FondoIndice >= 0 && _ajustes.FondoIndice < TemaFondo.Presets.Length
             ? TemaFondo.Presets[_ajustes.FondoIndice]
             : "Obsidiana";
-        FondoLabel.Text = TemaFondo.ImagenActual is null
+        FondoLabel.Text = string.IsNullOrWhiteSpace(_ajustes.FondoRuta)
             ? presetNombre
-            : (TemaFondo.EsVideo ? "Vídeo: " : "Imagen: ") + Path.GetFileName(TemaFondo.ImagenActual);
+            : (TemaFondo.EsVideo ? "Vídeo: " : "Imagen: ") + Path.GetFileName(_ajustes.FondoRuta);
     }
 
     private void ElegirFondo_Click(object sender, RoutedEventArgs e)
@@ -235,6 +238,62 @@ public partial class SettingsPanel : UserControl
             : Visibility.Visible;
     }
 
+    // ─────────────────────────── emulador de 3DS ───────────────────────────
+
+    private void Elegir3DS_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new OpenFileDialog
+        {
+            Title = "Ejecutable del emulador de 3DS (Citra, etc.)",
+            Filter = "Ejecutables|*.exe|Todos los archivos|*.*",
+        };
+        if (dlg.ShowDialog() != true) return;
+        if (Emulador3DS.EsElLauncher(dlg.FileName))
+        {
+            MessageBox.Show("Ese ejecutable es el propio launcher: elige el del emulador de 3DS.",
+                "Emulador de 3DS", MessageBoxButton.OK, MessageBoxImage.Exclamation);
+            return;
+        }
+        _ajustes.TresDsRuta = dlg.FileName;
+        Emulador3DS.GuardarRuta(dlg.FileName);
+        Txt3DSExe.Text = dlg.FileName;
+        ActualizarAviso3DS();
+    }
+
+    private void Quitar3DS_Click(object sender, RoutedEventArgs e)
+    {
+        _ajustes.TresDsRuta = "";
+        Emulador3DS.GuardarRuta("");
+        Txt3DSExe.Text = "";
+        ActualizarAviso3DS();
+    }
+
+    private void TresDSArgs_LostFocus(object sender, RoutedEventArgs e)
+    {
+        _ajustes.TresDsArgumentos = string.IsNullOrWhiteSpace(Txt3DSArgs.Text)
+            ? Emulador3DS.ArgumentosPorDefecto
+            : Txt3DSArgs.Text.Trim();
+        Emulador3DS.GuardarArgumentos(_ajustes.TresDsArgumentos);
+        Txt3DSArgs.Text = _ajustes.TresDsArgumentos;
+        ActualizarAviso3DS();
+    }
+
+    private void ActualizarAviso3DS()
+    {
+        if (string.IsNullOrWhiteSpace(_ajustes.TresDsRuta))
+            Txt3DSAviso.Text = "Sin emulador 3DS externo: se usará azahar del vendor.";
+        else if (!File.Exists(_ajustes.TresDsRuta))
+            Txt3DSAviso.Text = "La ruta del emulador ya no existe: vuelve a elegirlo.";
+        else if (!_ajustes.TresDsArgumentos.Contains("{rom}", StringComparison.Ordinal))
+            Txt3DSAviso.Text = "Los argumentos no contienen {rom}: el emulador no recibirá la ROM.";
+        else
+            Txt3DSAviso.Text = "";
+
+        Txt3DSAviso.Visibility = string.IsNullOrEmpty(Txt3DSAviso.Text)
+            ? Visibility.Collapsed
+            : Visibility.Visible;
+    }
+
     // ─────────────────────────── carpetas / firebase ───────────────────────────
 
     private void ElegirVendor_Click(object sender, RoutedEventArgs e)
@@ -261,6 +320,8 @@ public partial class SettingsPanel : UserControl
         _ajustes.VideoVolumen = (int)SldVolumen.Value;
         _ajustes.SwitchRuta = TxtSwitchExe.Text.Trim();
         _ajustes.SwitchArgumentos = TxtSwitchArgs.Text.Trim();
+        _ajustes.TresDsRuta = Txt3DSExe.Text.Trim();
+        _ajustes.TresDsArgumentos = Txt3DSArgs.Text.Trim();
         _ajustes.Guardar();
         CambiosAplicados?.Invoke();
     }
@@ -285,6 +346,8 @@ public partial class SettingsPanel : UserControl
         _ajustes.Sonidos = true;
         _ajustes.SwitchRuta = "";
         _ajustes.SwitchArgumentos = EmuladorSwitch.ArgumentosPorDefecto;
+        _ajustes.TresDsRuta = "";
+        _ajustes.TresDsArgumentos = Emulador3DS.ArgumentosPorDefecto;
         _ajustes.VendorDir = "";
         _ajustes.DatosDir = "";
         _ajustes.FirebaseUrl = "";

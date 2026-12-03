@@ -96,10 +96,10 @@ public class DeserializacionTests
 
 public class JuegosTests
 {
-    [Fact] // los 28 nombres de la app tienen tabla de versiones y normalizan
-    public void Nombres_28_ConVersiones()
+    [Fact] // los 29 nombres de la app tienen tabla de versiones y normalizan (+ USUM Expanded)
+    public void Nombres_29_ConVersiones()
     {
-        Assert.Equal(28, JuegosApp.Nombres.Length);
+        Assert.Equal(29, JuegosApp.Nombres.Length);
         foreach (var nombre in JuegosApp.Nombres)
         {
             var v = JuegosApp.AVersionesAceptables(nombre);
@@ -130,6 +130,9 @@ public class JuegosTests
     [InlineData("Verde Hoja", PKHeX.Core.GameVersion.FRLG)]
     [InlineData("Negro", PKHeX.Core.GameVersion.BW)]
     [InlineData("X", PKHeX.Core.GameVersion.XY)]
+    [InlineData("USUM Expanded", PKHeX.Core.GameVersion.US)]
+    [InlineData("USUM Expanded", PKHeX.Core.GameVersion.UM)]
+    [InlineData("USUM Expanded", PKHeX.Core.GameVersion.USUM)]
     public void VersionesCombinadas_Aceptadas(string nombre, PKHeX.Core.GameVersion versionCombinada)
         => Assert.True(JuegosApp.AceptaSave(nombre, versionCombinada),
             $"«{nombre}» debería aceptar el save con versión combinada {versionCombinada}");

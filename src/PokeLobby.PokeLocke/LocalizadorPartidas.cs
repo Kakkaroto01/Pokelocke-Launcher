@@ -22,12 +22,13 @@ public static class LocalizadorPartidas
     /// Ruta donde el emulador guardará la partida si todavía no existe: carpeta configurada
     /// (o la de la ROM) + nombre base + <c>.sav</c>.
     /// </summary>
-    public static string RutaPrevista(string rutaRom, string? carpetaConfigurada)
+    public static string RutaPrevista(string rutaRom, string? carpetaConfigurada,
+        Guardado3ds.Emulador3DSPreferido emulador3ds = Guardado3ds.Emulador3DSPreferido.Auto)
     {
         // 3DS: el save vive en el sdmc del emulador (por title id).
         if (Path.GetExtension(rutaRom).ToLowerInvariant() is ".3ds" or ".cci" or ".cxi" or ".app")
         {
-            var vivo = Guardado3ds.BuscarMainDeRom(rutaRom);
+            var vivo = Guardado3ds.BuscarMainDeRom(rutaRom, emulador3ds);
             if (vivo is not null) return vivo;
         }
         var carpeta = !string.IsNullOrWhiteSpace(carpetaConfigurada) && Directory.Exists(carpetaConfigurada)
@@ -52,7 +53,8 @@ public static class LocalizadorPartidas
     /// Nunca elige la partida «más reciente» a ciegas (eso asociaba partidas de otros juegos).
     /// </summary>
     public static string? Buscar(string rutaRom, string? carpetaConfigurada,
-        IReadOnlyDictionary<string, string>? huellasPorRom = null)
+        IReadOnlyDictionary<string, string>? huellasPorRom = null,
+        Guardado3ds.Emulador3DSPreferido emulador3ds = Guardado3ds.Emulador3DSPreferido.Auto)
     {
         // 0) Pokémon Añil (fangame RPG Maker): su partida es un .rxdata en el APPDATA del juego.
         if (GuardadoAnil.EsJuegoAnil(rutaRom))
@@ -71,7 +73,7 @@ public static class LocalizadorPartidas
         var es3ds = Path.GetExtension(rutaRom).ToLowerInvariant() is ".3ds" or ".cci" or ".cxi" or ".app";
         if (es3ds)
         {
-            var vivo = Guardado3ds.BuscarMainDeRom(rutaRom);
+            var vivo = Guardado3ds.BuscarMainDeRom(rutaRom, emulador3ds);
             if (vivo is not null) return vivo;
 
             // Sin partida viva todavía: si el jugador eligió un ARCHIVO de partida, se copia a la
@@ -129,8 +131,9 @@ public static class LocalizadorPartidas
 
     /// <summary>¿Hay partida existente para la ROM?</summary>
     public static bool Existe(string rutaRom, string? carpetaConfigurada,
-        IReadOnlyDictionary<string, string>? huellasPorRom = null)
-        => Buscar(rutaRom, carpetaConfigurada, huellasPorRom) is not null;
+        IReadOnlyDictionary<string, string>? huellasPorRom = null,
+        Guardado3ds.Emulador3DSPreferido emulador3ds = Guardado3ds.Emulador3DSPreferido.Auto)
+        => Buscar(rutaRom, carpetaConfigurada, huellasPorRom, emulador3ds) is not null;
     /// <summary>Busca un guardado de 3DS («main») en la carpeta indicada (hasta 6 niveles).</summary>
     public static string? BuscarMain3ds(string? carpeta)
     {

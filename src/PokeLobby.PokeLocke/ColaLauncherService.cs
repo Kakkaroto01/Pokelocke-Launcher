@@ -6,6 +6,7 @@ using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
 using PKHeX.Core;
+using PokeLobby.Watcher;
 
 namespace PokeLobby.PokeLocke;
 
@@ -66,6 +67,18 @@ public sealed partial class ColaLauncherService
 
     /// <summary>Callback de progreso (por acción) para el log de la UI.</summary>
     public Action<string>? AlProgresar { get; set; }
+
+    /// <summary>Carpeta vendor (emuladores, JRE, randomizer, variantes PKHeX).</summary>
+    public string? VendorDir { get; set; }
+
+    /// <summary>Variante de PKHeX activa para la ROM actual (null = oficial).</summary>
+    private string? _variantePkhexActual;
+
+    /// <summary>Ruta del archivo de partida actual (para bridge de variantes).</summary>
+    private string? _rutaSaveActual;
+
+    /// <summary>Inyecciones diferidas de objetos que se aplicarán vía PKHeXVariantBridge al guardar el lote.</summary>
+    private readonly List<(ushort ItemId, int Cantidad, string Nombre)> _inyeccionesBridgePendientes = new();
 
     /// <summary>Pide elegir un Pokémon del .sav (equipo Y cajas). null = cancelado (queda pending).</summary>
     public Func<string, List<ObjetivoPkm>, UbicacionPkm?>? PedirObjetivo { get; set; }
@@ -142,8 +155,15 @@ public sealed partial class ColaLauncherService
     /// Procesa la cola completa. Devuelve los resultados por acción.
     /// </summary>
     public async Task<List<ResultadoAccion>> ProcesarColaAsync(
-        string lockeId, string playerTag, string rutaSave, CancellationToken ct = default)
+        string lockeId, string playerTag, string rutaSave, RomEntry? rom = null, CancellationToken ct = default)
     {
+        // Detectar variante PKHeX si la ROM la tiene configurada
+        _variantePkhexActual = rom is not null ? PkhexVariants.ObtenerVarianteParaRom(rom) : null;
+        _rutaSaveActual = rutaSave;
+        _inyeccionesBridgePendientes.Clear();
+        if (_variantePkhexActual is not null)
+            Diagnostico($"Usando variante PKHeX: {_variantePkhexActual}");
+
         var resultados = new List<ResultadoAccion>();
         Diagnostico($"== Cola: locke={lockeId} tag={playerTag} save={rutaSave} existe={File.Exists(rutaSave)}");
         var cola = await _firebase.LeerColaAsync(lockeId, playerTag, ct);
@@ -286,10 +306,29 @@ public sealed partial class ColaLauncherService
             try
             {
                 // Guardado con el pipeline real de PKHeX (Write(): checksums + metadata finalizada).
-                if (Serializador is null)
-                    InyectorEquipo.GuardarSave(save, rutaSave);
-                else
-                    File.WriteAllBytes(rutaSave, Serializador(save, rutaSave));
+                // Si TODO el lote se aplica vía bridge de variante, no re-serializamos con el PKHeX oficial.
+                if (_inyeccionesBridgePendientes.Count < batch.Count)
+                {
+                    if (Serializador is null)
+                        InyectorEquipo.GuardarSave(save, rutaSave);
+                    else
+                        File.WriteAllBytes(rutaSave, Serializador(save, rutaSave));
+                }
+
+#if !USUM_GEN7_EXPANSION_ENGINE
+                // Ejecutar las inyecciones pendientes vía PKHeXVariantBridge (p. ej. USUM Gen7 Expansion).
+                if (_inyeccionesBridgePendientes.Count > 0 && _variantePkhexActual is not null)
+                {
+                    foreach (var (itemIdBridge, cantidadBridge, nombreBridge) in _inyeccionesBridgePendientes)
+                    {
+                        var resBridge = await PkhexVariants.InyectarObjetoConVarianteAsync(
+                            VendorDir ?? "", _variantePkhexActual, rutaSave, itemIdBridge, cantidadBridge);
+                        if (resBridge.Estado != AccionEstado.Aplicada)
+                            throw new InvalidOperationException(
+                                $"Fallo al inyectar «{nombreBridge}» (#{itemIdBridge}) con {_variantePkhexActual}: {resBridge.ResultMessage}");
+                    }
+                }
+#endif
 
                 // Re-lectura OBLIGATORIA desde disco (evidencia real) + validación de checksums
                 var releido = AbrirSave(rutaSave);
@@ -980,7 +1019,7 @@ public sealed partial class ColaLauncherService
         if (string.IsNullOrWhiteSpace(itemName))
             return new ResultadoAccion("", AccionEstado.Fallida, "ITEM_GRANT sin itemName.");
 
-        var itemId = MapearObjeto(itemName);
+        var itemId = MapearObjeto(itemName) ?? PkhexVariants.BuscarObjetoDeVariante(_variantePkhexActual, itemName);
 
         // «Cápsula Habilidad»: si el objeto no existe (o la mochila no lo admite), se elige un
         // Pokémon del equipo/cajas y se le cambia la habilidad por otra disponible del juego.
@@ -1017,7 +1056,7 @@ public sealed partial class ColaLauncherService
             // «Megapiedra» no existe como objeto genérico: hay que elegir la de un Pokémon.
             if (itemId is null && EsMegapiedra(itemName))
             {
-                var megas = MegapiedrasDisponibles(sav);
+                var megas = MegapiedrasDisponibles(sav, _variantePkhexActual);
                 if (megas.Count == 0)
                     return DatoInvalido("Esta partida no tiene megapiedras disponibles.");
                 var elegida = PedirObjetoDeLista?.Invoke("¿Qué megapiedra quieres?", megas);
@@ -1028,6 +1067,20 @@ public sealed partial class ColaLauncherService
         if (itemId is null)
             return new ResultadoAccion("", AccionEstado.Fallida,
                 $"Objeto «{itemName}» no encontrado en el catálogo de {acc.GameName}.");
+
+#if !USUM_GEN7_EXPANSION_ENGINE
+        // Objetos exclusivos/remapeados de una variante (p. ej. USUM Gen7 Expansion): se inyectan vía PKHeXVariantBridge.
+        if (_variantePkhexActual is not null && PkhexVariants.EsObjetoDeVariante(_variantePkhexActual, itemId.Value))
+        {
+            var bridge = PkhexVariants.BuscarBridge(VendorDir ?? "", _variantePkhexActual);
+            if (bridge is null)
+                return new ResultadoAccion("", AccionEstado.Fallida,
+                    $"No se encuentra PKHeXVariantBridge.exe para «{_variantePkhexActual}» en la carpeta vendor ({VendorDir}).");
+
+            _inyeccionesBridgePendientes.Add(((ushort)itemId.Value, cantidad, itemName));
+            return Ok($"{itemName} ×{cantidad} añadido a la mochila (vía {_variantePkhexActual})", _ => null);
+        }
+#endif
 
         // UNA sola instancia de la mochila (CopyTo al final)
         var bag = sav.Inventory;
@@ -1274,8 +1327,8 @@ public sealed partial class ColaLauncherService
             || n.Contains("piedra mega") || n == "megapiedras";
     }
 
-    /// <summary>Todas las megapiedras que existen en esta partida (es/en), filtradas a las que admite la mochila.</summary>
-    private static List<(int Id, string Nombre)> MegapiedrasDisponibles(SaveFile sav)
+    /// <summary>Todas las megapiedras que existen en esta partida (es/en), filtradas a las que admite la mochila (más las de la variante si aplica).</summary>
+    private static List<(int Id, string Nombre)> MegapiedrasDisponibles(SaveFile sav, string? variante = null)
     {
         var permitidos = new HashSet<ushort>();
         var bag = sav.Inventory;
@@ -1309,6 +1362,16 @@ public sealed partial class ColaLauncherService
             if (!esMega && !enMega) continue;
             lista.Add((id, string.IsNullOrWhiteSpace(nombreEs) ? nombreEn : nombreEs));
         }
+
+        var extra = PkhexVariants.MegapiedrasExtra(variante);
+        if (extra.Count > 0)
+        {
+            var idsExtra = extra.Select(e => e.Id).ToHashSet();
+            lista.RemoveAll(o => idsExtra.Contains(o.Id));
+            foreach (var (id, nombreEs, _) in extra)
+                lista.Add((id, nombreEs));
+        }
+
         return lista.OrderBy(o => o.Nombre, StringComparer.OrdinalIgnoreCase).ToList();
     }
 

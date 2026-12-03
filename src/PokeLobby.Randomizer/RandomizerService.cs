@@ -169,6 +169,14 @@ public sealed class RandomizerService
     public Task<ResultadoRandomizacion> LigaANivel100Async(string rom, int cuantos = 6, CancellationToken ct = default)
         => EjecutarAyudanteAsync(rom, "league", cuantos, ct);
 
+    /// <summary>
+    /// Pone a nivel 100 TODOS los Pokémon del Campeón y del Alto Mando, detectados por las
+    /// etiquetas reales del motor UPR (CHAMPION* / ELITE*). Se ejecuta como último paso,
+    /// después de randomizar, para que ningún otro ajuste de nivel lo sobrescriba.
+    /// </summary>
+    public Task<ResultadoRandomizacion> ForzarCampeonYAltoMandoNivel100Async(string rom, CancellationToken ct = default)
+        => EjecutarAyudanteAsync(rom, "champions", 0, ct);
+
     private async Task<ResultadoRandomizacion> EjecutarAyudanteAsync(string rom, string modo, int valor, CancellationToken ct)
     {
         var java = ResolverJava();

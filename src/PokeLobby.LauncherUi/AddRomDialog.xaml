@@ -62,6 +62,16 @@
                     <TextBlock Text="Juego detectado" Style="{StaticResource EtiquetaCampo}"/>
                     <TextBlock x:Name="TxtJuego" Text="—" Foreground="{DynamicResource AcentoBrush}"/>
 
+                    <TextBlock Text="Juego (manual si no se detecta)" Style="{StaticResource EtiquetaCampo}"/>
+                    <ComboBox x:Name="CmbJuegoManual" IsEditable="True" SelectionChanged="CmbJuegoManual_SelectionChanged"
+                              ToolTip="Selecciona el juego manualmente si la detección automática falla. La lista incluye todos los juegos soportados por la app.">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+
                     <TextBlock Text="Carátula (opcional)" Style="{StaticResource EtiquetaCampo}"/>
                     <Grid>
                         <Grid.ColumnDefinitions>

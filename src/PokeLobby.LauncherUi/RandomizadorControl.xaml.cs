@@ -1982,9 +1982,12 @@ public partial class RandomizadorControl : UserControl
 
                 if (liga100)
                 {
-                    Log("Poniendo la liga (6 entrenadores de mayor nivel) al 100…");
-                    var liga = await servicio.LigaANivel100Async(salida, 6);
-                    Log(liga.Ok ? "Liga: " + liga.Salida.Trim() : "ERROR liga: " + liga.SalidaError.Trim());
+                    // Paso FINAL: Campeón y Alto Mando (tags CHAMPION*/ELITE*) a nivel 100.
+                    // Va después de randomizar para que nada lo sobrescriba y solo afecta a esos entrenadores.
+                    Log("Poniendo a nivel 100 el Campeón y el Alto Mando…");
+                    var liga = await servicio.ForzarCampeonYAltoMandoNivel100Async(salida);
+                    if (liga.Ok) Log(liga.Salida.Trim());
+                    else Log("ERROR liga: " + liga.SalidaError.Trim());
                 }
                 _dueno?.AnadirRomRandomizada(salida);
             }

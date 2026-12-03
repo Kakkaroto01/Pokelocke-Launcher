@@ -441,7 +441,8 @@
 
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="2*"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="*"/>
                                                     <ColumnDefinition Width="Auto"/>
                                                 </Grid.ColumnDefinitions>
                                                 <Button x:Name="BtnPublicarEquipoInicio" Grid.Column="0"
@@ -449,10 +450,19 @@
                                                         Background="{DynamicResource ColorPanelContainerHigh}"
                                                         BorderBrush="{DynamicResource ColorBordeVariant}"
                                                         BorderThickness="1"
-                                                        Padding="12,9" FontSize="12"
+                                                        Padding="10,9" FontSize="12"
                                                         Click="BtnPublicarEquipo_Click"
                                                         Margin="0,0,8,0"/>
-                                                <Button Grid.Column="1" Content="Abrir panel"
+                                                <Button x:Name="BtnEnviarHofInicio" Grid.Column="1"
+                                                        Content="🏆  Hall of Fame"
+                                                        ToolTip="Enviar equipo actual y copia comprimida del .sav a Hall of Fame"
+                                                        Background="{DynamicResource ColorPanelContainerHigh}"
+                                                        BorderBrush="{DynamicResource ColorBordeVariant}"
+                                                        BorderThickness="1"
+                                                        Padding="10,9" FontSize="12"
+                                                        Click="BtnEnviarHof_Click"
+                                                        Margin="0,0,8,0"/>
+                                                <Button Grid.Column="2" Content="Abrir panel"
                                                         Background="{DynamicResource ColorPanelContainerHigh}"
                                                         BorderBrush="{DynamicResource ColorBordeVariant}"
                                                         BorderThickness="1"

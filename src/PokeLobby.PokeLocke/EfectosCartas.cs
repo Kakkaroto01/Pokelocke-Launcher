@@ -533,11 +533,11 @@ public static class EfectosCartas
                     return pkm.Data[0x15] == idHabilidad;
 
                 case 6:
-                case 7:   // PK6/PK7: byte en 0x14 (número en 0x15)
-                    pkm.Data[0x14] = (byte)idHabilidad;
-                    if (pkm.Data[0x15] == 0) pkm.Data[0x15] = 1;
+                case 7:   // PK6/PK7: usar la propiedad Ability (en USUM Gen7 Expansion soporta IDs > 255)
+                    pkm.Ability = idHabilidad;
+                    if (pkm.AbilityNumber == 0) pkm.AbilityNumber = 1;
                     pkm.RefreshChecksum();
-                    return pkm.Data[0x14] == idHabilidad;
+                    return pkm.Ability == idHabilidad;
 
                 case 8:
                 case 9:   // PK8/PK9: ushort en 0x14 (número en 0x16)

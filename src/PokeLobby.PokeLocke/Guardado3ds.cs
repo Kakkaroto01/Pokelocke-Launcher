@@ -37,20 +37,36 @@ public static class Guardado3ds
         }
     }
 
-    /// <summary>Busca el <c>main</c> vivo de ese title id en Azahar y Citra (el más reciente).</summary>
-    public static string? BuscarMainDeRom(string rutaRom)
+    /// <summary>Emulador 3DS preferido para buscar el save.</summary>
+    public enum Emulador3DSPreferido
+    {
+        Auto,      // detecta automáticamente (prefiere Azahar si ambos tienen save)
+        Azahar,    // solo busca en carpeta de Azahar
+        Citra,     // solo busca en carpeta de Citra
+    }
+
+    /// <summary>Busca el <c>main</c> vivo de ese title id en Azahar y/o Citra según preferencia.</    /// Si <paramref name="preferido"/> es Auto (por defecto), prefiere Azahar si ambos tienen save.
+    /// Si es Azahar o Citra, solo busca en esa carpeta.
+    /// </summary>
+    public static string? BuscarMainDeRom(string rutaRom, Emulador3DSPreferido preferido = Emulador3DSPreferido.Auto)
     {
         var titulo = LeerTitleId(rutaRom);
         if (titulo is null) return null;
         var alta = (uint)(titulo.Value >> 32);
         var baja = (uint)(titulo.Value & 0xFFFFFFFF);
 
-        var raices = new[]
+        var raices = new System.Collections.Generic.List<string>();
+
+        if (preferido == Emulador3DSPreferido.Azahar || preferido == Emulador3DSPreferido.Auto)
         {
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Azahar", "sdmc"),
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "azahar", "sdmc"),
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Citra", "sdmc"),
-        };
+            raices.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Azahar", "sdmc"));
+            raices.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "azahar", "sdmc"));
+        }
+
+        if (preferido == Emulador3DSPreferido.Citra || preferido == Emulador3DSPreferido.Auto)
+        {
+            raices.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Citra", "sdmc"));
+        }
 
         // IMPORTANTE: se prueba AZAHAR primero y solo si no hay nada se cae a Citra. Antes se
         // elegía el «main» más reciente de ambos y, como el launcher escribía en Citra, ese

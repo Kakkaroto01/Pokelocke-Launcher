@@ -15,7 +15,7 @@ public enum ConsolaJuego
     Anil,
 }
 
-/// <summary>Emulador externo configurable para Switch (emulador_switch.json del original).</summary>
+/// <summary>Emulador externo configurable (Switch, 3DS, etc.).</summary>
 public sealed record EmuladorExterno(string Ruta, string Argumentos);
 
 /// <summary>
@@ -59,9 +59,14 @@ public sealed class EmulatorService
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "PokeLobby", "Launcher", "emulador_switch.json");
 
-    /// <summary>Ruta del ejecutable del emulador para cada consola (null si Switch sin externo).</summary>
+    public static string RutaEmulador3DSJson => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "PokeLockeLauncher", "datos", "emulador_3ds.json");
+
+    /// <summary>Ruta del ejecutable del emulador para cada consola (null si Switch/3DS sin externo).</summary>
     public string? RutaExe(ConsolaJuego consola)
         => consola == ConsolaJuego.Switch ? EmuladorSwitch()?.Ruta
+         : consola == ConsolaJuego.TresDs ? Emulador3DS()?.Ruta
          : Path.Combine(_vendorDir, Carpeta(consola), NombreExe(consola));
 
     /// <summary>Lee la configuración del emulador externo de Switch (si existe).</summary>
@@ -80,6 +85,22 @@ public sealed class EmulatorService
         var dir = Path.GetDirectoryName(RutaEmuladorSwitchJson);
         if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
         File.WriteAllText(RutaEmuladorSwitchJson, JsonSerializer.Serialize(
+            new JsonEmuladorSwitch { Ruta = emulador.Ruta, Argumentos = emulador.Argumentos }, Json));
+    }
+
+    /// <summary>Lee la configuración del emulador externo de 3DS (si existe).</summary>
+    public EmuladorExterno? Emulador3DS()
+    {
+        if (!File.Exists(RutaEmulador3DSJson)) return null;
+        var datos = JsonSerializer.Deserialize<JsonEmuladorSwitch>(File.ReadAllText(RutaEmulador3DSJson), Json);
+        return datos is null ? null : new EmuladorExterno(datos.Ruta ?? "", datos.Argumentos ?? $"\"{PlantillaRom}\"");
+    }
+
+    public void GuardarEmulador3DS(EmuladorExterno emulador)
+    {
+        var dir = Path.GetDirectoryName(RutaEmulador3DSJson);
+        if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+        File.WriteAllText(RutaEmulador3DSJson, JsonSerializer.Serialize(
             new JsonEmuladorSwitch { Ruta = emulador.Ruta, Argumentos = emulador.Argumentos }, Json));
     }
 
@@ -127,12 +148,43 @@ public sealed class EmulatorService
 
         if (consola == ConsolaJuego.Switch)
         {
-            var externo = EmuladorSwitch()
-                ?? throw new FileNotFoundException("no se lanza: Switch sin emulador configurado en Ajustes (emulador_switch.json)");
-            exe = externo.Ruta;
-            argumentos = PokeLobby.PokeLocke.LanzamientoEmulador.Argumentos("Switch", rutaRom, externo.Argumentos);
+            // Usa la configuración de sesión (cargada en MainWindow desde ajustes.json)
+            if (!PokeLobby.LauncherUi.EmuladorSwitch.Configurado)
+                throw new FileNotFoundException("no se lanza: Switch sin emulador configurado en Ajustes");
+            exe = PokeLobby.LauncherUi.EmuladorSwitch.Ruta;
+            argumentos = PokeLobby.PokeLocke.LanzamientoEmulador.Argumentos("Switch", rutaRom, PokeLobby.LauncherUi.EmuladorSwitch.Argumentos);
             if (string.IsNullOrWhiteSpace(exe) || !File.Exists(exe))
                 throw new FileNotFoundException($"no se lanza: no existe el emulador externo \"{exe}\"");
+        }
+        else if (consola == ConsolaJuego.TresDs)
+        {
+            // 3DS: si hay emulador externo configurado (Citra, etc.), usarlo; si no, azahar del vendor
+            var externo3dsConfigurado = PokeLobby.LauncherUi.Emulador3DS.Configurado;
+            if (externo3dsConfigurado)
+            {
+                exe = PokeLobby.LauncherUi.Emulador3DS.Ruta;
+                argumentos = PokeLobby.PokeLocke.LanzamientoEmulador.Argumentos("3DS", rutaRom, null, PokeLobby.LauncherUi.Emulador3DS.Argumentos);
+                if (string.IsNullOrWhiteSpace(exe) || !File.Exists(exe))
+                    throw new FileNotFoundException($"no se lanza: no existe el emulador 3DS externo \"{exe}\"");
+            }
+            else
+            {
+                exe = RutaExe(consola)!;
+                if (!File.Exists(exe))
+                    throw new FileNotFoundException($"no se lanza: no existe el emulador \"{exe}\" (falta la carpeta vendor/)");
+                // melonDS recibe argv por ANSI: con acentos no abre la ROM. Se pasa la ruta 8.3 y se
+                // enlaza el save que melonDS derivará (POKEMO~3.sav) al save REAL, para no duplicarlo.
+                var romEmulador = RutasWindows.RutaCompatible(rutaRom);
+                if (!string.Equals(romEmulador, rutaRom, StringComparison.Ordinal))
+                    RutasWindows.EnlazarSaveCorto(romEmulador,
+                        Path.Combine(Path.GetDirectoryName(rutaRom) ?? "", Path.GetFileNameWithoutExtension(rutaRom) + ".sav"));
+                argumentos = PokeLobby.PokeLocke.LanzamientoEmulador.Argumentos("3DS", romEmulador);
+            }
+
+            // Antes de lanzar 3DS con azahar del vendor, aplica ajustes (gdbstub, texturas, sin update).
+            // Si se usa emulador externo (Citra), no aplica estos ajustes específicos de azahar.
+            if (!externo3dsConfigurado)
+                new AzaharConfig().AplicarAjustesLauncher();
         }
         else
         {
@@ -150,10 +202,6 @@ public sealed class EmulatorService
 
         if (!File.Exists(rutaRom))
             throw new FileNotFoundException($"no se lanza: no existe la ROM \"{rutaRom}\"");
-
-        // Antes de lanzar 3DS, el original aplica los ajustes de Azahar (gdbstub, texturas, sin update).
-        if (consola == ConsolaJuego.TresDs)
-            new AzaharConfig().AplicarAjustesLauncher();
 
         return Process.Start(new ProcessStartInfo(exe)
         {

@@ -27,6 +27,7 @@
     <!-- RandomizerSettings/AjustesDefecto (defectos del UPRZX extraídos con REA) -->
     <Compile Include="..\PokeLobby.Randomizer\RandomizerSettings.cs" LinkBase="Randomizer" />
     <Compile Include="..\PokeLobby.Randomizer\AjustesDefecto.cs" LinkBase="Randomizer" />
+    <Compile Include="..\PokeLobby.Watcher\LibraryStore.cs" LinkBase="Watcher" />
   </ItemGroup>
 
   <!-- Fixture de HeartGold (formato de disco exacto) para los tests de efectos -->

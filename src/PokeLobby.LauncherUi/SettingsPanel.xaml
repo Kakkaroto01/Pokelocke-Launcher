@@ -331,7 +331,75 @@
                     </StackPanel>
                 </Border>
 
-                <!-- Fila 3: Carpetas y conexión Firebase (ancho completo) -->
+                <!-- Fila 3: Emulador de Nintendo 3DS (azahar/Citra) -->
+                <Border Background="{DynamicResource ColorPanelContainer}"
+                        BorderBrush="{DynamicResource ColorBordeVariant}" BorderThickness="1"
+                        CornerRadius="12" Padding="22" Margin="0,0,0,18">
+                    <StackPanel>
+                        <Border BorderBrush="{DynamicResource ColorBordeVariant}" BorderThickness="0,0,0,1"
+                                Padding="0,0,0,12" Margin="0,0,0,16">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="Emulador de Nintendo 3DS" FontSize="17" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource ColorTexto}"/>
+                                    <TextBlock Text="Ejecutable y argumentos para lanzar ROMs de 3DS (.3ds/.cia). Si vacío, usa azahar del vendor."
+                                               FontSize="12" Foreground="{DynamicResource ColorTextoSuave}"
+                                               Margin="0,3,0,0"/>
+                                </StackPanel>
+                                <TextBlock Grid.Column="1" Text="Citra / azahar" FontSize="12" FontFamily="Consolas"
+                                           Foreground="{DynamicResource ColorTextoSuave}"
+                                           HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="7*"/>
+                                <ColumnDefinition Width="5*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                                <TextBlock Text="Ruta del ejecutable (.exe)" FontSize="12" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource ColorTextoSuave}" Margin="0,0,0,6"/>
+                                <DockPanel LastChildFill="True">
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource BtnAjustesSutil}"
+                                            Content="Quitar" Padding="10,8" Margin="4,0,0,0"
+                                            Click="Quitar3DS_Click"/>
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource BtnAjustesSecundario}"
+                                            Padding="12,8" Margin="8,0,0,0" Click="Elegir3DS_Click">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Viewbox Width="15" Height="15" Margin="0,0,6,0">
+                                                <Canvas Width="24" Height="24">
+                                                    <Path Fill="{DynamicResource ColorTexto}"
+                                                          Data="M20 6h-8l-2-2H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm0 12H4V8h16v10z"/>
+                                                </Canvas>
+                                            </Viewbox>
+                                            <TextBlock Text="Examinar" Foreground="{DynamicResource ColorTexto}"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <TextBox x:Name="Txt3DSExe" IsReadOnly="True"
+                                             Style="{StaticResource InputAjustes}"/>
+                                </DockPanel>
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="Argumentos de lanzamiento (usa {rom})" FontSize="12" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource ColorTextoSuave}" Margin="0,0,0,6"/>
+                                <TextBox x:Name="Txt3DSArgs" Style="{StaticResource InputAjustes}"
+                                         LostFocus="TresDSArgs_LostFocus" TextWrapping="NoWrap"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <TextBlock x:Name="Txt3DSAviso" FontSize="11.5" Foreground="{DynamicResource ColorAviso}"
+                                   TextWrapping="Wrap" Margin="0,10,0,0" Visibility="Collapsed"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Fila 4: Carpetas y conexión Firebase (ancho completo) -->
                 <Border Background="{DynamicResource ColorPanelContainer}"
                         BorderBrush="{DynamicResource ColorBordeVariant}" BorderThickness="1"
                         CornerRadius="12" Padding="22" Margin="0,0,0,18">
