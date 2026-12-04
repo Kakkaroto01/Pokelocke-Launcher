@@ -39,6 +39,7 @@ public partial class SettingsPanel : UserControl
         TxtFirebaseUrl.Text = _ajustes.FirebaseUrl;
         TxtFirebaseKey.Text = _ajustes.FirebaseApiKey;
         ChkSonidos.IsChecked = _ajustes.Sonidos;
+        ChkPantallaCompleta.IsChecked = _ajustes.PantallaCompleta;
         ChkSonidoVideo.IsChecked = _ajustes.VideoConSonido;
         SldVolumen.Value = _ajustes.VideoVolumen;
         TxtVolumen.Text = $"{_ajustes.VideoVolumen}%";
@@ -180,6 +181,7 @@ public partial class SettingsPanel : UserControl
     {
         if (_cargando) return;
         _ajustes.Sonidos = ChkSonidos.IsChecked == true;
+        _ajustes.PantallaCompleta = ChkPantallaCompleta.IsChecked == true;
     }
 
     // ─────────────────────────── emulador de Switch ───────────────────────────
@@ -316,6 +318,7 @@ public partial class SettingsPanel : UserControl
         _ajustes.FirebaseUrl = TxtFirebaseUrl.Text.Trim();
         _ajustes.FirebaseApiKey = TxtFirebaseKey.Text.Trim();
         _ajustes.Sonidos = ChkSonidos.IsChecked == true;
+        _ajustes.PantallaCompleta = ChkPantallaCompleta.IsChecked == true;
         _ajustes.VideoConSonido = ChkSonidoVideo.IsChecked == true;
         _ajustes.VideoVolumen = (int)SldVolumen.Value;
         _ajustes.SwitchRuta = TxtSwitchExe.Text.Trim();

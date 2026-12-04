@@ -108,12 +108,12 @@ public static class LanzamientoEmulador
     /// Switch: la plantilla configurada del emulador externo.
     /// 3DS: la plantilla configurada del emulador externo si existe, si no ROM entrecomillada.
     /// </summary>
-    public static string Argumentos(string consola, string rom, string? switchArgs = null, string? tresDsArgs = null)
+    public static string Argumentos(string consola, string rom, string? switchArgs = null, string? tresDsArgs = null, bool pantallaCompleta = false)
         => string.Equals(consola, "Switch", StringComparison.OrdinalIgnoreCase)
             ? EmuladorSwitchConfig.ConstruirArgumentos(rom, switchArgs)
             : string.Equals(consola, "3DS", StringComparison.OrdinalIgnoreCase)
                 ? Emulador3DSConfig.ConstruirArgumentos(rom, tresDsArgs)
-                : "\"" + rom + "\"";
+                : (pantallaCompleta ? "-f \"" + rom + "\"" : "\"" + rom + "\"");
 }
 
 /// <summary>

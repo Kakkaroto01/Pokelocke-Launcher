@@ -62,6 +62,10 @@ public static class UsumExpansionEngine
     /// <summary>Devuelve la lista completa de nombres de movimientos en español de USUM Gen7 Expansion.</summary>
     public static IReadOnlyList<string> NombresMovimientosEs() => GameInfo.GetStrings("es").Move;
 
+    /// <summary>Extrae el equipo del .sav para Hall of Fame usando PKHeX USUM Gen7 Expansion.</summary>
+    public static string? ExtraerEquipoHofJson(string rutaSave, string lockeId)
+        => HallOfFameSyncService.ExtraerEquipoJson(rutaSave, lockeId);
+
     /// <summary>Procesa la cola completa de acciones usando el PKHeX.Core de USUM Gen7 Expansion.</summary>
     public static async Task<List<(string ActionId, string Estado, string ResultMessage, string? ErrorMessage)>> ProcesarColaAsync(
         string lockeId,
@@ -153,14 +157,18 @@ public static class UsumExpansionEngine
         var s = GameInfo.GetStrings("es");
         var nombreEspecie = p.Species > 0 && p.Species < s.Species.Count ? s.Species[p.Species] : "#" + p.Species;
         var nombre = string.IsNullOrWhiteSpace(p.Nickname) ? nombreEspecie : p.Nickname;
-        var hab = p.Format == 4 ? p.Data[0x15] : p.Ability;
-        var nombreHab = hab >= 0 && hab < s.Ability.Count ? s.Ability[hab] : "#" + hab;
-        var ataques = string.Join(", ", p.Moves.Where(m => m > 0)
-            .Select(m => m < s.Move.Count ? s.Move[m] : "#" + m));
-        var ivs = $"HP {p.IV_HP} · ATK {p.IV_ATK} · DEF {p.IV_DEF} · SPA {p.IV_SPA} · SPD {p.IV_SPD} · SPE {p.IV_SPE}";
-        var evs = $"HP {p.EV_HP} · ATK {p.EV_ATK} · DEF {p.EV_DEF} · SPA {p.EV_SPA} · SPD {p.EV_SPD} · SPE {p.EV_SPE}";
-        var tooltip = $"{nombreEspecie}  Nv{p.CurrentLevel}  ({p.IV_HP + p.IV_ATK + p.IV_DEF + p.IV_SPA + p.IV_SPD + p.IV_SPE} IVs)\n" +
+        var tooltip = "";
+        if (!obj.OcultarDetalles)
+        {
+            var hab = p.Format == 4 ? p.Data[0x15] : p.Ability;
+            var nombreHab = hab >= 0 && hab < s.Ability.Count ? s.Ability[hab] : "#" + hab;
+            var ataques = string.Join(", ", p.Moves.Where(m => m > 0)
+                .Select(m => m < s.Move.Count ? s.Move[m] : "#" + m));
+            var ivs = $"HP {p.IV_HP} · ATK {p.IV_ATK} · DEF {p.IV_DEF} · SPA {p.IV_SPA} · SPD {p.IV_SPD} · SPE {p.IV_SPE}";
+            var evs = $"HP {p.EV_HP} · ATK {p.EV_ATK} · DEF {p.EV_DEF} · SPA {p.EV_SPA} · SPD {p.EV_SPD} · SPE {p.EV_SPE}";
+            tooltip = $"{nombreEspecie}  Nv{p.CurrentLevel}  ({p.IV_HP + p.IV_ATK + p.IV_DEF + p.IV_SPA + p.IV_SPD + p.IV_SPE} IVs)\n" +
                       $"IVs:  {ivs}\nEVs:  {evs}\nHabilidad: {nombreHab}\nAtaques: {(ataques.Length == 0 ? "—" : ataques)}";
+        }
 
         return (
             obj.Ubicacion.PartyIndex,

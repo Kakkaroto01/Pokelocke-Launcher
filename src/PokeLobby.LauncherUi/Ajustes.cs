@@ -155,6 +155,9 @@ public sealed class Ajustes
     /// <summary>Sonidos de navegación (hover/click) del original.</summary>
     public bool Sonidos { get; set; } = true;
 
+    /// <summary>Abrir los emuladores (mGBA, melonDS, Azahar) en pantalla completa al pulsar Jugar.</summary>
+    public bool PantallaCompleta { get; set; } = true;
+
     // ── Emulador externo de Switch (evidencia REA: EmuladorExternoService) ──
     /// <summary>Ruta del ejecutable del emulador de Switch (yuzu/ryujinx/etc.).</summary>
     public string SwitchRuta { get; set; } = "";

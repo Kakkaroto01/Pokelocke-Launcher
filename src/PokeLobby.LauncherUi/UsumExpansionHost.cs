@@ -71,6 +71,13 @@ internal static class UsumExpansionHost
         return ((Dictionary<string, object?>, int)?)m.Invoke(null, [rutaSave]);
     }
 
+    public static string? ExtraerEquipoHofJson(string vendorDir, string rutaSave, string lockeId)
+    {
+        var engine = AsegurarMotor(vendorDir);
+        var m = engine.GetMethod("ExtraerEquipoHofJson", BindingFlags.Public | BindingFlags.Static)!;
+        return (string?)m.Invoke(null, [rutaSave, lockeId]);
+    }
+
     public static int DarObjetoBiblioteca(string vendorDir, string rutaSave, string nombreIngles)
     {
         var engine = AsegurarMotor(vendorDir);

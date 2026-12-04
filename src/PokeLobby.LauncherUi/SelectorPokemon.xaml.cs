@@ -49,7 +49,7 @@ public partial class SelectorPokemon : Window
                 p.IsShiny,
                 o.Ubicacion.EsEquipo && p.Stat_HPCurrent <= 0,
                 o.Etiqueta(),
-                InfoPkm(p));
+                o.OcultarDetalles ? "" : InfoPkm(p));
         }))
     {
     }
@@ -202,7 +202,19 @@ public partial class SelectorPokemon : Window
         {
             if (e.ClickCount >= 2) Aceptar();
         };
-        borde.ToolTip = new ToolTip         {             Content = new TextBlock { Text = objetivo.Tooltip, FontSize = 12, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Color.FromRgb(232, 232, 240)) },             Background = new SolidColorBrush(Color.FromRgb(22, 27, 41)),             BorderBrush = new SolidColorBrush(Color.FromRgb(58, 66, 88)),             BorderThickness = new Thickness(1),             Padding = new Thickness(10, 8, 10, 8),             HasDropShadow = true,             Placement = System.Windows.Controls.Primitives.PlacementMode.Mouse,         };
+        if (!string.IsNullOrWhiteSpace(objetivo.Tooltip))
+        {
+            borde.ToolTip = new ToolTip
+            {
+                Content = new TextBlock { Text = objetivo.Tooltip, FontSize = 12, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Color.FromRgb(232, 232, 240)) },
+                Background = new SolidColorBrush(Color.FromRgb(22, 27, 41)),
+                BorderBrush = new SolidColorBrush(Color.FromRgb(58, 66, 88)),
+                BorderThickness = new Thickness(1),
+                Padding = new Thickness(10, 8, 10, 8),
+                HasDropShadow = true,
+                Placement = System.Windows.Controls.Primitives.PlacementMode.Mouse,
+            };
+        }
         _tarjetas[Clave(ubi)] = borde;
         return borde;
     }

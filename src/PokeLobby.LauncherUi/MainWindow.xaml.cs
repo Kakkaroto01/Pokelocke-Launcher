@@ -454,6 +454,7 @@ public partial class MainWindow : Window, IComponentConnector
 			_vinculos.Guardar(_ajustes.DatosDir);
 			ActualizarListaBiblioteca();
 			ActualizarDetalleBiblioteca();
+			ActualizarBibliotecaReciente();
 			ActualizarHeroUltimaPartida();
 			_ = ActualizarMetricasBiblioteca();
 			Log("🔗 Vínculo quitado de «" + rom.Name + "»");
@@ -467,6 +468,7 @@ public partial class MainWindow : Window, IComponentConnector
 		Log($"🔗 «{rom.Name}» vinculada al locke «{nombre}»");
 		ActualizarListaBiblioteca();
 		ActualizarDetalleBiblioteca();
+		ActualizarBibliotecaReciente();
 		ActualizarHeroUltimaPartida();
 		_ = ActualizarMetricasBiblioteca();
 		if (_firebase is not null && (string.IsNullOrWhiteSpace(_lockeId) || ReferenceEquals(rom, RomDeLaUltimaPartida())))
@@ -714,7 +716,8 @@ public partial class MainWindow : Window, IComponentConnector
 					if (!conConfirmacion)
 					{
 						Log("No hay acciones pendientes.");
-					Estado("No hay acciones pendientes ahora", "#4CAF50");
+						Estado("No hay acciones pendientes ahora", "#4CAF50");
+						Aviso("No hay cambios pendientes para aplicar al .sav.");
 					}
 					return;
 				}
@@ -752,6 +755,10 @@ public partial class MainWindow : Window, IComponentConnector
 				goto IL_03e1;
 				IL_03e1:
 				_procesandoCola = true;
+				BtnAplicarCambiosSav.IsEnabled = false;
+				BtnAplicarCambiosSav.Content = "⏳  Aplicando cambios…";
+				BtnAplicarCambiosBib.IsEnabled = false;
+				BtnAplicarCambiosBib.Content = "⏳  Aplicando cambios…";
 				Estado("Aplicando acciones de la app…", "#FFA726");
 				List<ResultadoAccion> resultadosAplicados;
 				if (string.Equals(PkhexVariants.ObtenerVarianteParaRom(rom), PkhexVariants.USUM_GEN7_EXPANSION, StringComparison.OrdinalIgnoreCase)
@@ -769,6 +776,12 @@ public partial class MainWindow : Window, IComponentConnector
 					Log("  → [" + r.Estado + "] " + r.ResultMessage + ((r.ErrorMessage == null) ? "" : (" (" + r.ErrorMessage + ")")));
 				}
 				Estado("Acciones de la app procesadas", "#4CAF50");
+				if (!conConfirmacion && resultadosAplicados.Count > 0)
+				{
+					var resumen = string.Join("\n", resultadosAplicados.Select(r =>
+						$"• [{r.Estado}] {r.ResultMessage}" + (string.IsNullOrWhiteSpace(r.ErrorMessage) ? "" : $" ({r.ErrorMessage})")));
+					Aviso($"Cambios procesados sobre «{rom.Name}»:\n\n{resumen}");
+				}
 				goto end_IL_0047;
 			}
 			catch (Exception ex)
@@ -783,7 +796,13 @@ public partial class MainWindow : Window, IComponentConnector
 		finally
 		{
 			_procesandoCola = false;
+			BtnAplicarCambiosSav.Content = "🔄  Aplicar cambios al .sav";
+			BtnAplicarCambiosSav.IsEnabled = RomDeLaUltimaPartida() is not null;
+			BtnAplicarCambiosBib.Content = "🔄  Aplicar cambios";
+			BtnAplicarCambiosBib.IsEnabled = _romSeleccionada is not null;
 			await ActualizarPendientesAsync();
+			await ActualizarMetricasBiblioteca();
+			await ActualizarLockeEnVivo();
 		}
 	}
 
@@ -791,6 +810,7 @@ public partial class MainWindow : Window, IComponentConnector
 	{
 		if (_procesandoCola || _lockeId.Length == 0 || _playerTag.Length == 0) return;
 		await ActualizarPendientesAsync();
+		_ = ActualizarMetricasBiblioteca();
 	}
 
 
@@ -1598,6 +1618,10 @@ public partial class MainWindow : Window, IComponentConnector
 				}
 			}
 			ActualizarHeroUltimaPartida();
+			ActualizarBibliotecaReciente();
+			ActualizarListaBiblioteca();
+			ActualizarDetalleBiblioteca();
+			_ = ActualizarMetricasBiblioteca();
 		}
 		catch (Exception ex)
 		{
@@ -1726,16 +1750,27 @@ public partial class MainWindow : Window, IComponentConnector
             {
                 var cola = await _firebase.LeerColaAsync(_lockeId, _playerTag);
                 var pendientes = cola.Values.Count(v => v.Status == "pending" || v.Status == "applying");
-                TxtMetricaPendientes.Text = pendientes == 0 ? "Sin pendientes" : $"{pendientes} objeto{(pendientes > 1 ? "s" : "")}";
+                if (pendientes == 0)
+                {
+                    TxtMetricaPendientes.Text = "Sin pendientes";
+                    TxtMetricaPendientes.Foreground = (Brush)FindResource("ColorOk");
+                }
+                else
+                {
+                    TxtMetricaPendientes.Text = $"{pendientes} pendiente{(pendientes > 1 ? "s" : "")}";
+                    TxtMetricaPendientes.Foreground = (Brush)FindResource("ColorAviso");
+                }
             }
             else
             {
                 TxtMetricaPendientes.Text = "Sin locke conectado";
+                TxtMetricaPendientes.Foreground = (Brush)FindResource("ColorTextoSuave");
             }
         }
         catch
         {
-            TxtMetricaPendientes.Text = "? objetos";
+            TxtMetricaPendientes.Text = "? pendientes";
+            TxtMetricaPendientes.Foreground = (Brush)FindResource("ColorAviso");
         }
     }
 
@@ -1827,6 +1862,18 @@ public partial class MainWindow : Window, IComponentConnector
         ImgPortadaHero.Source = ResolverCaratula(rom, _ajustes.DatosDir) is { } cover ? CargarImagen(cover) : null;
     }
 
+    /// <summary>Nombre visible de la sala/locke vinculada a una ROM (sin prefijo «Sala N ·»).</summary>
+    private string? NombreLockeDeRom(RomEntry rom)
+    {
+        var lockeIdRom = _vinculos.LockeDeRom(rom.RomPath);
+        if (!string.IsNullOrWhiteSpace(lockeIdRom) && _lockesFirebase.TryGetValue(lockeIdRom, out var lockeObj)
+            && !string.IsNullOrWhiteSpace(lockeObj.Nombre))
+            return lockeObj.Nombre;
+        if (rom.SalaId > 0 && !string.IsNullOrWhiteSpace(rom.RoomName))
+            return rom.RoomName;
+        return null;
+    }
+
     /// <summary>Rellena hasta 3 filas de la biblioteca reciente con los últimos juegos jugados.</summary>
     private void ActualizarBibliotecaReciente()
     {
@@ -1857,8 +1904,8 @@ public partial class MainWindow : Window, IComponentConnector
                 img.Source = ResolverCaratula(rom, _ajustes.DatosDir) is { } cover ? CargarImagen(cover) : null;
                 nombre.Text = string.IsNullOrWhiteSpace(rom.Name) ? "(sin nombre)" : rom.Name;
                 var consola = TextoConsola(rom);
-                var nombreSala = rom.SalaId > 0 && !string.IsNullOrWhiteSpace(rom.RoomName) ? rom.RoomName : null;
-                info.Text = nombreSala is not null ? consola + " " + nombreSala : "Sin locke vinculado";
+                var nombreSala = NombreLockeDeRom(rom);
+                info.Text = nombreSala is not null ? $"{consola} · {nombreSala}" : $"{consola} · Sin locke vinculado";
                 fecha.Text = FormatoFechaCorto(rom.LastPlayed);
                 btnJugar.Tag = rom;
                 btnJugar.Visibility = Visibility.Visible;
@@ -2059,24 +2106,9 @@ public partial class MainWindow : Window, IComponentConnector
             };
             metaRow.Children.Add(consolaBadge);
 
-            var lockeIdRom = _vinculos.LockeDeRom(rom.RomPath);
-            string lockeTexto;
-            bool tieneLocke;
-            if (!string.IsNullOrWhiteSpace(lockeIdRom) && _lockesFirebase.TryGetValue(lockeIdRom, out var lockeObj))
-            {
-                lockeTexto = string.IsNullOrWhiteSpace(lockeObj.Codigo) ? lockeObj.Nombre : $"Sala {lockeObj.Codigo} · {lockeObj.Nombre}";
-                tieneLocke = true;
-            }
-            else if (rom.SalaId > 0)
-            {
-                lockeTexto = $"Sala {rom.SalaId} · {rom.RoomName}";
-                tieneLocke = true;
-            }
-            else
-            {
-                lockeTexto = "Sin locke vinculado";
-                tieneLocke = false;
-            }
+            var nombreSala = NombreLockeDeRom(rom);
+            var tieneLocke = nombreSala is not null;
+            var lockeTexto = nombreSala ?? "Sin locke vinculado";
 
             if (tieneLocke)
             {
@@ -2172,7 +2204,9 @@ public partial class MainWindow : Window, IComponentConnector
         BtnJugar.IsEnabled = hayRom;
         BtnCambiarCaratula.IsEnabled = hayRom;
         BtnVincularLocke.IsEnabled = hayRom;
+        BtnAplicarCambiosBib.IsEnabled = hayRom;
         BtnPublicarEquipoBib.IsEnabled = hayRom;
+        BtnEnviarHofBib.IsEnabled = hayRom;
         BtnEscamasCorazon.IsEnabled = hayRom;
         BtnCarameloraros.IsEnabled = hayRom;
         BtnBorrarRom.IsEnabled = hayRom;
@@ -2252,6 +2286,26 @@ public partial class MainWindow : Window, IComponentConnector
             return;
         }
         await JugarRomAsync(rom);
+    }
+
+    private async void BtnAplicarCambiosBib_Click(object sender, RoutedEventArgs e)
+    {
+        if (_romSeleccionada is not RomEntry rom)
+        {
+            Aviso("Selecciona una ROM de la biblioteca.");
+            return;
+        }
+        await AplicarPendientesCoreAsync(conConfirmacion: false, rom);
+    }
+
+    private async void BtnEnviarHofBib_Click(object sender, RoutedEventArgs e)
+    {
+        if (_romSeleccionada is not RomEntry rom)
+        {
+            Aviso("Selecciona una ROM de la biblioteca.");
+            return;
+        }
+        await EnviarHofParaRomAsync(rom);
     }
 
     private async void BtnPublicarEquipoBiblioteca_Click(object sender, RoutedEventArgs e)
@@ -2655,7 +2709,7 @@ private string? ResolverSavePath(RomEntry rom)
 			else
 			{
 				EmulatorService servicio = new EmulatorService(vendor);
-				Process proceso = servicio.Lanzar(consola.Value, rom.RomPath);
+				Process proceso = servicio.Lanzar(consola.Value, rom.RomPath, pantallaCompleta: _ajustes.PantallaCompleta);
 				Log($"▶ Emulador lanzado: {proceso.ProcessName} (pid {proceso.Id}) — {Path.GetFileName(rom.RomPath)}");
 			}
 			_watcher?.Stop();
@@ -2851,6 +2905,10 @@ private string? ResolverSavePath(RomEntry rom)
 			await ActualizarPendientesAsync();
 			await ActualizarLockeEnVivo();
 			ActualizarHeroUltimaPartida();
+			ActualizarBibliotecaReciente();
+			ActualizarListaBiblioteca();
+			ActualizarDetalleBiblioteca();
+			_ = ActualizarMetricasBiblioteca();
 			return true;
 		}
 		catch (Exception ex)
@@ -3142,13 +3200,17 @@ private string? ResolverSavePath(RomEntry rom)
 	}
 
 	private async void BtnEnviarHof_Click(object sender, RoutedEventArgs e)
+		=> await EnviarHofParaRomAsync(RomDeLaUltimaPartida());
+
+	private async Task EnviarHofParaRomAsync(RomEntry? rom)
 	{
-		var rom = RomDeLaUltimaPartida();
 		if (rom is null)
 		{
 			Aviso("No hay ninguna ROM en la biblioteca.");
 			return;
 		}
+		await EsperarInicioFirebaseAsync();
+		await AsegurarLockeVinculadoAsync(rom);
 		if (_firebase is null || !_firebase.SesionIniciada || _lockeId.Length == 0)
 		{
 			Aviso("Inicia sesión y conecta un locke primero (Locke en vivo → Conectar).");
@@ -3171,11 +3233,40 @@ private string? ResolverSavePath(RomEntry rom)
 
 			var etapas = HallOfFameSyncService.EtapasSugeridas(sav);
 			var etapaDefecto = HallOfFameSyncService.EtapaPorDefecto(sav);
-			var etapaElegida = PedirEtapaHof(etapas, etapaDefecto, sav is SAV7);
+			var usarUsumExp = string.Equals(PkhexVariants.ObtenerVarianteParaRom(rom), PkhexVariants.USUM_GEN7_EXPANSION, StringComparison.OrdinalIgnoreCase)
+				&& UsumExpansionHost.Disponible(_ajustes.VendorDir);
+			var etapaElegida = PedirEtapaHof(etapas, etapaDefecto, sav is SAV7, sav is SAV7);
 			if (etapaElegida is null) return;
 
+			if (etapaElegida == "__REPAIR_USUM__")
+			{
+				if (!UsumExpansionHost.Disponible(_ajustes.VendorDir))
+				{
+					Aviso($"No se encontró PKHeX USUM Expanded en VendorDir ({_ajustes.VendorDir}) o falta variantes/PokeLobby.UsumExpansion.dll.");
+					return;
+				}
+				Estado("Reparando datos con PKHeX USUM Expanded…", "#FFA726");
+				var rep = await _hofSync.RepararDatosDesdeSavesAsync(
+					_firebase,
+					_lockeId,
+					tmpSave => UsumExpansionHost.ExtraerEquipoHofJson(_ajustes.VendorDir, tmpSave, _lockeId));
+				var msgRep = $"🔧 Hall of Fame reparado con USUM Expanded: {rep.EtapasReparadas} etapas y {rep.PokemonReparados} Pokémon actualizados"
+					+ (rep.OmitidasSinSave > 0 ? $" ({rep.OmitidasSinSave} sin copia .sav)." : ".");
+				Log(msgRep);
+				Estado("Datos de USUM Expanded reparados ✔", "#4CAF50");
+				Aviso(msgRep);
+				return;
+			}
+
 			Estado("Enviando etapa a Hall of Fame…", "#FFA726");
-			var res = await _hofSync.SincronizarAsync(_firebase, _lockeId, save, forzar: true, etiquetaManual: etapaElegida);
+			string? equipoJson = usarUsumExp
+				? UsumExpansionHost.ExtraerEquipoHofJson(_ajustes.VendorDir, save, _lockeId)
+				: null;
+			if (usarUsumExp && !string.IsNullOrWhiteSpace(equipoJson))
+			{
+				Log("🧩 Extrayendo equipo con PKHeX USUM-Gen7Expansion para Hall of Fame.");
+			}
+			var res = await _hofSync.SincronizarAsync(_firebase, _lockeId, save, forzar: true, etiquetaManual: etapaElegida, equipoPreextraidoJson: equipoJson);
 			if (!res.Enviado)
 			{
 				Estado("Hall of Fame omitido", "#FFA726");
@@ -3198,14 +3289,15 @@ private string? ResolverSavePath(RomEntry rom)
 		}
 	}
 
-	private string? PedirEtapaHof(IReadOnlyList<string> etapas, string defecto, bool esGen7)
+	private string? PedirEtapaHof(IReadOnlyList<string> etapas, string defecto, bool esGen7, bool mostrarRepararUsum = false)
 	{
+		string? resultadoEspecial = null;
 		var dlg = new Window
 		{
 			Title = "Enviar a Hall of Fame",
 			Owner = this,
 			WindowStartupLocation = WindowStartupLocation.CenterOwner,
-			Width = 410,
+			Width = 430,
 			SizeToContent = SizeToContent.Height,
 			ResizeMode = ResizeMode.NoResize,
 			Background = (Brush)FindResource("ColorPanelContainer"),
@@ -3227,10 +3319,27 @@ private string? ResolverSavePath(RomEntry rom)
 			IsEditable = true,
 			ItemsSource = etapas,
 			Text = defecto,
-			Margin = new Thickness(0, 0, 0, 16),
+			Margin = new Thickness(0, 0, 0, 12),
 			Padding = new Thickness(8, 6, 8, 6),
 		};
 		root.Children.Add(cmb);
+
+		if (mostrarRepararUsum)
+		{
+			var btnRepair = new Button
+			{
+				Content = "🔧 Reparar etapas ya subidas (PKHeX USUM Expanded)",
+				Padding = new Thickness(12, 6, 12, 6),
+				Margin = new Thickness(0, 0, 0, 14),
+				HorizontalAlignment = HorizontalAlignment.Stretch,
+			};
+			btnRepair.Click += (_, _) =>
+			{
+				resultadoEspecial = "__REPAIR_USUM__";
+				dlg.DialogResult = true;
+			};
+			root.Children.Add(btnRepair);
+		}
 
 		var botones = new StackPanel
 		{
@@ -3246,6 +3355,7 @@ private string? ResolverSavePath(RomEntry rom)
 
 		dlg.Content = root;
 		if (dlg.ShowDialog() != true) return null;
+		if (resultadoEspecial is not null) return resultadoEspecial;
 		var txt = cmb.Text?.Trim();
 		return string.IsNullOrWhiteSpace(txt) ? defecto : txt;
 	}

@@ -35,13 +35,17 @@ public sealed class AzaharConfig
     public AzaharConfig(string? ruta = null) => _ruta = ruta ?? RutaPorDefecto;
 
     /// <summary>Aplica los ajustes del launcher, preservando el resto del INI (fusión no destructiva).</summary>
-    public void AplicarAjustesLauncher()
+    public void AplicarAjustesLauncher(bool pantallaCompleta = false)
     {
         var lineas = new List<string>();
         if (Existe)
             lineas.AddRange(File.ReadAllLines(_ruta));
 
-        var pendientes = new List<(string Seccion, string Clave, string Valor)>(AjustesLauncher);
+        var pendientes = new List<(string Seccion, string Clave, string Valor)>(AjustesLauncher)
+        {
+            ("[UI]", "fullscreen", pantallaCompleta ? "true" : "false"),
+            ("[UI]", "fullscreen\\default", pantallaCompleta ? "false" : "true"),
+        };
         var seccionActual = "";
         for (var i = 0; i < lineas.Count && pendientes.Count > 0; i++)
         {

@@ -24,7 +24,7 @@ public sealed record UbicacionPkm(int PartyIndex, int Box, int Slot)
 }
 
 /// <summary>Objetivo de diálogo: ubicación + PKM, con etiqueta legible «Equipo 2» / «Caja 3 · slot 12».</summary>
-public sealed record ObjetivoPkm(UbicacionPkm Ubicacion, PKM Pkm)
+public sealed record ObjetivoPkm(UbicacionPkm Ubicacion, PKM Pkm, bool OcultarDetalles = false)
 {
     public string Etiqueta()
     {
@@ -850,58 +850,45 @@ public sealed partial class ColaLauncherService
                     releido => VerificarIv(sav, ubi, stats[0], 31)(releido)
                             ?? VerificarIv(sav, ubi, stats[1], 31)(releido));
             }
-            case EfectosCartas.SabotajeDoble:   // 87 (v1.1.b): IV 0 en 2 stats del Pokémon del rival
-            case EfectosCartas.SabotajeCuadruple: // 88: IV 0 en 4 stats
+            case EfectosCartas.SabotajeDoble:   // 87: IV 0 en 2 stats del Pokémon del rival
+            case EfectosCartas.SabotajeCuadruple: // 88: IV 0 en 4 stats (p. ej. Gas Neutralizador)
             {
                 var esperadas = cardId == EfectosCartas.SabotajeDoble ? 2 : 4;
                 var stats = acc.ParamStrList("stats").Where(EfectosCartas.EsStatValida).Distinct().Take(esperadas).ToList();
-                if (stats.Count < esperadas)
-                    return DatoInvalido($"la carta necesita {esperadas} stats válidas (llegaron {stats.Count})");
-
-                // Localizar el Pokémon objetivo por especie (y mote opcional) en equipo+cajas
-                var speciesId = acc.ParamInt("targetSpeciesId") ?? 0;
-                var nickname = acc.ParamStr("targetNickname");
-                if (speciesId is < 1 or > 1025)
-                    return DatoInvalido($"targetSpeciesId inválido ({speciesId})");
-                var coincidencias = ListarObjetivos(sav)
-                    .Where(o => o.Pkm.Species == speciesId)
-                    .Where(o => string.IsNullOrWhiteSpace(nickname)
-                                || string.Equals(o.Pkm.Nickname, nickname, StringComparison.OrdinalIgnoreCase))
-                    .ToList();
-                if (coincidencias.Count == 0)
-                {
-                    // 0 coincidencias → SIGUE pending (el jugador puede conseguirlo más tarde).
-                    // Se cuenta el intento: tras 3 avisos en el log no se insiste con diálogos.
-                    var intentos = RegistrarIntentoObjetivo(acc, speciesId);
-                    if (intentos >= 3)
-                        AlProgresar?.Invoke(
-                            $"⚠ La carta {cardId} no encuentra al Pokémon #{speciesId}" +
-                            (string.IsNullOrWhiteSpace(nickname) ? "" : $" «{nickname}»") +
-                            $" tras {intentos} intentos: revisa que esté en el equipo o en una caja de esta partida.");
-                    return new ResultadoAccion("", AccionEstado.Pendiente,
-                        "No encuentro el Pokémon objetivo");
-                }
-                UbicacionPkm ubi;
-                if (coincidencias.Count == 1)
-                {
-                    ubi = coincidencias[0].Ubicacion;
-                }
-                else
-                {
-                    var elegida = PedirObjetivo?.Invoke(
-                        $"Carta {cardId}: hay {coincidencias.Count} Pokémon de esa especie — elige el objetivo", coincidencias);
-                    if (elegida is null) return Cancelado();
-                    ubi = elegida;
-                }
-                var pkm = LeerEn(sav, ubi);
-                if (pkm is null) return DatoInvalido("el objetivo desapareció al elegirlo");
-                foreach (var s in stats)
-                    PonerIvCero(pkm, s);
-                EscribirDeVuelta(sav, ubi, pkm);
-                // La app manda el mismo tag en createdBy y params.sourcePlayer (confirmado por Gemini).
                 var atacante = acc.ParamStr("sourcePlayer") ?? acc.CreatedBy;
                 if (string.IsNullOrWhiteSpace(atacante)) atacante = "otro jugador";
-                return Ok($"Carta de {atacante}: IV a 0 en {string.Join("/", stats)} de {EtiquetaCorta(pkm)}",
+                var nombreCarta = string.IsNullOrWhiteSpace(acc.CardName) ? $"Carta {cardId}" : acc.CardName;
+
+                var pistaObjetivo = "";
+                var speciesId = acc.ParamInt("targetSpeciesId") ?? 0;
+                var nickname = acc.ParamStr("targetNickname");
+                if (!string.IsNullOrWhiteSpace(nickname))
+                    pistaObjetivo = $" (objetivo sugerido: {nickname})";
+                else if (speciesId is >= 1 and <= 1025 && speciesId < strings.Species.Count)
+                    pistaObjetivo = $" (objetivo sugerido: {strings.Species[speciesId]})";
+
+                var titulo = stats.Count >= esperadas
+                    ? $"{nombreCarta} de {atacante}: elige el Pokémon — IV a 0 en {string.Join("/", stats).ToUpperInvariant()}{pistaObjetivo}"
+                    : $"{nombreCarta} de {atacante}: elige el Pokémon{pistaObjetivo}";
+
+                // Selector visual con todo el equipo y todas las cajas, sin revelar IVs/EVs/ataques/habilidades.
+                var (ubi, pkm, objetivo) = await PedirYBuscar(sav, titulo, ocultarDetalles: true);
+                if (ubi is null) return Cancelado();
+
+                while (stats.Count < esperadas)
+                {
+                    var s = PedirStat?.Invoke($"{nombreCarta}: elige stat {stats.Count + 1}/{esperadas} a IV 0 ({objetivo.Etiqueta()})");
+                    if (s is null) return Cancelado();
+                    if (!EfectosCartas.EsStatValida(s)) return DatoInvalido($"stat «{s}» no válida");
+                    if (!stats.Contains(s, StringComparer.OrdinalIgnoreCase))
+                        stats.Add(s);
+                }
+
+                foreach (var s in stats)
+                    PonerIvCero(pkm, s);
+                pkm.RefreshChecksum();
+                EscribirDeVuelta(sav, ubi, pkm);
+                return Ok($"{nombreCarta} de {atacante}: IV a 0 en {string.Join("/", stats)} de {EtiquetaCorta(pkm)}",
                     VerificarIvsCero(sav, ubi, stats));
             }
             default:
@@ -923,11 +910,14 @@ public sealed partial class ColaLauncherService
     }
 
     /// <summary>Diálogo + localización de un objetivo por PID (devuelve ubicación, PKM y objetivo).</summary>
-    private async Task<(UbicacionPkm?, PKM, ObjetivoPkm)> PedirYBuscar(SaveFile sav, string titulo)
+    private async Task<(UbicacionPkm?, PKM, ObjetivoPkm)> PedirYBuscar(SaveFile sav, string titulo, bool ocultarDetalles = false)
     {
         if (PedirObjetivo is null)
             return (null, null!, null!);
-        var objetivos = ListarObjetivos(sav).Where(o => o.Pkm.Species > 0 && o.Pkm.Species <= sav.Personal.MaxSpeciesID).ToList();
+        var objetivos = ListarObjetivos(sav)
+            .Where(o => o.Pkm.Species > 0 && o.Pkm.Species <= sav.Personal.MaxSpeciesID)
+            .Select(o => ocultarDetalles ? o with { OcultarDetalles = true } : o)
+            .ToList();
         var ubi = PedirObjetivo(titulo, objetivos);
         if (ubi is null) return (null, null!, null!);
         var objetivo = objetivos.First(o => o.Ubicacion == ubi);

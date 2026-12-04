@@ -184,40 +184,47 @@ public class EfectosTests
     {
         var (ruta, res, _) = await Ejecutar(sav =>
         {
-            // poner un Pikachu en el slot 2 para que la carta del rival lo encuentre
-            var pkm = sav.BlankPKM;
-            pkm.Species = 25; pkm.Version = sav.Version;
-            pkm.EXP = Experience.GetEXP(50, (byte)sav.Personal.GetFormEntry(25, 0).EXPGrowth);
+            var pkm = sav.GetPartySlotAtIndex(0);
             pkm.IV_ATK = 20; pkm.IV_SPE = 20;
             pkm.RefreshChecksum();
-            sav.SetPartySlotAtIndex(pkm, 2);
+            sav.SetPartySlotAtIndex(pkm, 0);
         }, AccionTipo.CardEffect, a =>
         {
             a.CardId = 87;
+            a.CardName = "Gas Neutralizador";
             a.CreatedBy = "Kakkaroto_9062";
             a.Params = P("""{"stats":["atk","spe"],"targetSpeciesId":25}""");
         });
 
         Assert.True(res.Single().Estado == AccionEstado.Aplicada, $"{res.Single().ResultMessage} / {res.Single().ErrorMessage}");
-        var p = SaveUtil.GetSaveFile(ruta)!.GetPartySlotAtIndex(2);
-        Assert.Equal(25, p.Species);
+        var p = SaveUtil.GetSaveFile(ruta)!.GetPartySlotAtIndex(0);
         Assert.Equal(0, p.IV_ATK);
         Assert.Equal(0, p.IV_SPE);
     }
 
     [Fact]
-    public async Task Carta88_SinObjetivo_QuedaPendiente()
+    public async Task Carta88_SelectorCancelado_QuedaPendiente()
     {
         var ruta = PrepararReal();
         var fb = new FakeFirebase().Agregar("c88", Ayuda.Accion(AccionTipo.CardEffect, a =>
         {
             a.CardId = 88;
-            a.Params = P("""{"stats":["atk","def","spa","spd"],"targetSpeciesId":999}"""); // especie inexistente
+            a.CardName = "Gas Neutralizador";
+            a.Params = P("""{"stats":["atk","def","spa","spd"],"targetSpeciesId":999}""");
         }, "Heartgold"));
-        var res = await Ayuda.Servicio(fb, Ayuda.DirDatosTemporal()).ProcesarColaAsync("l", "p", ruta);
+        var servicio = Ayuda.Servicio(fb, Ayuda.DirDatosTemporal());
+        List<ObjetivoPkm>? recibidos = null;
+        servicio.PedirObjetivo = (_, objetivos) =>
+        {
+            recibidos = objetivos;
+            return null; // usuario cancela el selector visual
+        };
+        var res = await servicio.ProcesarColaAsync("l", "p", ruta);
 
+        Assert.NotNull(recibidos);
+        Assert.NotEmpty(recibidos!);
+        Assert.All(recibidos!, o => Assert.True(o.OcultarDetalles));
         Assert.Equal(AccionEstado.Pendiente, res.Single().Estado);
-        Assert.Contains("No encuentro el Pokémon objetivo", res.Single().ResultMessage);
         Assert.Equal(AccionEstado.Pendiente, fb.Cola["c88"].Status);
     }
 

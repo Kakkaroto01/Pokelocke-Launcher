@@ -167,35 +167,46 @@ public class ColaExtraTests
         Assert.True(SaveUtil.GetSaveFile(ruta)!.ChecksumsValid);
     }
 
-    [Fact] // 4 — 87/88 sin objetivo: resultMessage al móvil + aviso en el log tras 3 intentos
-    public async Task Carta87_SinObjetivo_AvisaTrasTresIntentos()
+    [Fact] // 4 — 87/88 usa selector visual (equipo + cajas): si se cancela queda pending y si se elige aplica IV 0 con checksums válidos
+    public async Task Carta87_UsaSelectorVisual_YAplicaConChecksumsValidos()
     {
         var ruta = Ayuda.CopiaSaveReal(out var sav);
+        var p0 = sav.GetPartySlotAtIndex(0);
+        p0.IV_ATK = 25; p0.IV_SPE = 25;
+        p0.RefreshChecksum();
+        sav.SetPartySlotAtIndex(p0, 0);
         File.WriteAllBytes(ruta, InyectorEquipo.SerializarSave(sav));
         var datos = Ayuda.DirDatosTemporal();
-        var avisos = new List<string>();
 
-        ColaLauncherService NuevoServicio()
+        // 1) Si el usuario cancela el selector, queda pendiente sin tocar el .sav
+        var fbCancel = new FakeFirebase().Agregar("c87", Ayuda.Accion(AccionTipo.CardEffect, a =>
         {
-            var fb = new FakeFirebase().Agregar("c87", Ayuda.Accion(AccionTipo.CardEffect, a =>
-            {
-                a.CardId = 87;
-                a.CreatedBy = "Kakkaroto_9062";
-                a.Params = JsonNode.Parse("""{"stats":["atk","spe"],"targetSpeciesId":999}""");
-            }, "Heartgold"));
-            var servicio = Ayuda.Servicio(fb, datos);
-            servicio.AlProgresar = msg => avisos.Add(msg);
-            return servicio;
-        }
+            a.CardId = 87;
+            a.CardName = "Gas Neutralizador";
+            a.CreatedBy = "Kakkaroto_9062";
+            a.Params = JsonNode.Parse("""{"stats":["atk","spe"],"targetSpeciesId":999}""");
+        }, "Heartgold"));
+        var servCancel = Ayuda.Servicio(fbCancel, datos);
+        servCancel.PedirObjetivo = (_, _) => null;
+        var resCancel = await servCancel.ProcesarColaAsync("l", "p", ruta);
+        Assert.Equal(AccionEstado.Pendiente, resCancel.Single().Estado);
 
-        for (var intento = 1; intento <= 3; intento++)
+        // 2) Al elegir el Pokémon en el selector, aplica IV 0 y mantiene checksums válidos
+        var fbOk = new FakeFirebase().Agregar("c87", Ayuda.Accion(AccionTipo.CardEffect, a =>
         {
-            var res = await NuevoServicio().ProcesarColaAsync("l", "p", ruta);
-            Assert.Equal(AccionEstado.Pendiente, res.Single().Estado);
-            Assert.Contains("No encuentro el Pokémon objetivo", res.Single().ResultMessage);
-        }
-
-        Assert.Contains(avisos, a => a.Contains("#999") && a.Contains("3 intentos"));
+            a.CardId = 87;
+            a.CardName = "Gas Neutralizador";
+            a.CreatedBy = "Kakkaroto_9062";
+            a.Params = JsonNode.Parse("""{"stats":["atk","spe"],"targetSpeciesId":999}""");
+        }, "Heartgold"));
+        var servOk = Ayuda.Servicio(fbOk, datos);
+        servOk.PedirObjetivo = (_, objs) => objs[0].Ubicacion;
+        var resOk = await servOk.ProcesarColaAsync("l", "p", ruta);
+        Assert.Equal(AccionEstado.Aplicada, resOk.Single().Estado);
+        var releido = SaveUtil.GetSaveFile(ruta)!;
+        Assert.True(releido.ChecksumsValid);
+        Assert.Equal(0, releido.GetPartySlotAtIndex(0).IV_ATK);
+        Assert.Equal(0, releido.GetPartySlotAtIndex(0).IV_SPE);
     }
 }
 

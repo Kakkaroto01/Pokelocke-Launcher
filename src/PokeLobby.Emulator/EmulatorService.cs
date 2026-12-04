@@ -129,7 +129,7 @@ public sealed class EmulatorService
     /// como argumento: el original solo DETECTA un emulador ya abierto al iniciar (para el
     /// estado), nunca lo adopta al pulsar JUGAR (adoptarlo abría el emulador sin la ROM).
     /// </summary>
-    public Process Lanzar(ConsolaJuego consola, string rutaRom, bool adoptarAbierto = false)
+    public Process Lanzar(ConsolaJuego consola, string rutaRom, bool adoptarAbierto = false, bool pantallaCompleta = true)
     {
         string exe;
         string argumentos;
@@ -181,10 +181,10 @@ public sealed class EmulatorService
                 argumentos = PokeLobby.PokeLocke.LanzamientoEmulador.Argumentos("3DS", romEmulador);
             }
 
-            // Antes de lanzar 3DS con azahar del vendor, aplica ajustes (gdbstub, texturas, sin update).
+            // Antes de lanzar 3DS con azahar del vendor, aplica ajustes (gdbstub, texturas, sin update, pantalla completa).
             // Si se usa emulador externo (Citra), no aplica estos ajustes específicos de azahar.
             if (!externo3dsConfigurado)
-                new AzaharConfig().AplicarAjustesLauncher();
+                new AzaharConfig().AplicarAjustesLauncher(pantallaCompleta);
         }
         else
         {
@@ -197,7 +197,7 @@ public sealed class EmulatorService
             if (!string.Equals(romEmulador, rutaRom, StringComparison.Ordinal))
                 RutasWindows.EnlazarSaveCorto(romEmulador,
                     Path.Combine(Path.GetDirectoryName(rutaRom) ?? "", Path.GetFileNameWithoutExtension(rutaRom) + ".sav"));
-            argumentos = PokeLobby.PokeLocke.LanzamientoEmulador.Argumentos(consola.ToString(), romEmulador);
+            argumentos = PokeLobby.PokeLocke.LanzamientoEmulador.Argumentos(consola.ToString(), romEmulador, pantallaCompleta: pantallaCompleta);
         }
 
         if (!File.Exists(rutaRom))

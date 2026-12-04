@@ -238,7 +238,10 @@
                                                   Margin="0,0,0,10"/>
                                         <CheckBox x:Name="ChkSonidoVideo" Content="Vídeo de fondo con sonido"
                                                   FontSize="12" Foreground="{DynamicResource ColorTexto}"
-                                                  Checked="AudioVideo_Changed" Unchecked="AudioVideo_Changed"/>
+                                                  Checked="AudioVideo_Changed" Unchecked="AudioVideo_Changed"
+                                                  Margin="0,0,0,10"/>
+                                        <CheckBox x:Name="ChkPantallaCompleta" Content="Abrir emuladores en pantalla completa"
+                                                  FontSize="12" Foreground="{DynamicResource ColorTexto}"/>
                                     </StackPanel>
 
                                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="10,0,0,0">
