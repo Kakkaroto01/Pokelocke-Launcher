@@ -36,4 +36,24 @@ public interface IColaFirebase
     /// claimedAt/claimedBy para que pueda reclamarse de nuevo.
     /// </summary>
     Task DevolverAPendienteAsync(string lockeId, string playerTag, string actionId, string motivo, CancellationToken ct = default);
+
+    /// <summary>Lista los playerTag registrados en <c>/lockes/{lockeId}/players</c>.</summary>
+    Task<List<string>> ListarJugadoresLockeAsync(string lockeId, CancellationToken ct = default)
+        => Task.FromResult(new List<string>());
+
+    /// <summary>Lee la instantánea de equipo+cajas de un jugador (sin IVs/EVs/ataques/habilidades).</summary>
+    Task<RosterSnapshot?> LeerRosterSnapshotAsync(string lockeId, string playerTag, CancellationToken ct = default)
+        => Task.FromResult<RosterSnapshot?>(null);
+
+    /// <summary>Lee los bloqueos (Escudo / Rechazo) de un jugador en Firebase.</summary>
+    Task<PokemonLocks?> LeerBloqueosAsync(string lockeId, string playerTag, CancellationToken ct = default)
+        => Task.FromResult<PokemonLocks?>(null);
+
+    /// <summary>Guarda los bloqueos (Escudo / Rechazo) del jugador actual en Firebase.</summary>
+    Task GuardarBloqueosAsync(string lockeId, string playerTag, PokemonLocks bloqueos, CancellationToken ct = default)
+        => Task.CompletedTask;
+
+    /// <summary>Encola una nueva acción <c>pending</c> en la <c>launcherQueue</c> del jugador destino.</summary>
+    Task EncolarAccionAsync(string lockeId, string targetPlayerTag, string actionId, AccionLauncher accion, CancellationToken ct = default)
+        => Task.CompletedTask;
 }

@@ -19,14 +19,21 @@
   </ItemGroup>
 
   <!-- Carátulas incluidas: van junto al ejecutable en covers\ y se siembran en la carpeta de datos -->
-  <!-- Icono de la aplicación (recurso embebido para pack URI) -->
+  <!-- Icono de la aplicación y mapas regionales (recursos embebidos para pack URI) -->
   <ItemGroup>
     <Resource Include="..\..\pokelocke.png" />
+    <Resource Include="..\..\assets\maps\*">
+      <Link>assets\maps\%(Filename)%(Extension)</Link>
+    </Resource>
   </ItemGroup>
 
   <ItemGroup>
     <Content Include="..\..\assets\covers\**\*"
              Link="covers\%(RecursiveDir)%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\..\assets\bridge\*"
+             Link="bridge\%(Filename)%(Extension)"
              CopyToOutputDirectory="PreserveNewest"
              CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>

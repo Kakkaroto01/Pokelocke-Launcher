@@ -14,6 +14,7 @@ namespace PokeLobby.PokeLocke;
 public static class EfectosCartas
 {
     // IDs de carta usados por la cola de acciones.
+    public const int Neutralizador = 43;
     public const int CapsulaHabilidadDefinitiva = 63;
     public const int MaquinaMt = 65;
     public const int MtDivina = 66;
@@ -26,8 +27,13 @@ public static class EfectosCartas
     public const int ModificacionGenetica = 82;
     public const int Zenkai = 83;
     public const int EjemploASeguir = 84;
+    public const int RoboPokemon = 85;
+    public const int GasNeutralizador = 87;
     public const int SabotajeDoble = 87;
+    public const int VenenoNeutralizador = 88;
     public const int SabotajeCuadruple = 88;
+    public const int Rechazo = 91;
+    public const int Escudo = 92;
 
     private static readonly string[] StatsValidas = { "hp", "atk", "def", "spa", "spd", "spe" };
 

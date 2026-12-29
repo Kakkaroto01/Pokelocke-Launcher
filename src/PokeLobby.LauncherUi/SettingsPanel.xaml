@@ -97,7 +97,9 @@
             <Setter Property="Foreground" Value="{DynamicResource ColorTexto}"/>
             <Setter Property="FontFamily" Value="Consolas"/>
             <Setter Property="FontSize" Value="12.5"/>
-            <Setter Property="Padding" Value="12,9"/>
+            <Setter Property="Height" Value="38"/>
+            <Setter Property="Padding" Value="12,0"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
         </Style>
     </UserControl.Resources>
 
@@ -138,7 +140,7 @@
         </Border>
 
         <!-- ═══════════ Contenido principal ═══════════ -->
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled">
             <StackPanel Margin="0,0,0,16" MaxWidth="1120">
 
                 <!-- Fila 1: Tema de acento + Fondo y sonidos (2 columnas iguales) -->
@@ -225,42 +227,34 @@
 
                             <Border BorderBrush="{DynamicResource ColorBordeVariant}" BorderThickness="0,1,0,0"
                                     Padding="0,14,0,0">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <CheckBox x:Name="ChkSonidos" Content="Sonidos de la interfaz al navegar"
+                                              FontSize="12" Foreground="{DynamicResource ColorTexto}"
+                                              Checked="Sonidos_Changed" Unchecked="Sonidos_Changed"
+                                              Margin="0,0,0,10"/>
+                                    <CheckBox x:Name="ChkSonidoVideo" Content="Vídeo de fondo con sonido"
+                                              FontSize="12" Foreground="{DynamicResource ColorTexto}"
+                                              Checked="AudioVideo_Changed" Unchecked="AudioVideo_Changed"
+                                              Margin="0,0,0,10"/>
+                                    <CheckBox x:Name="ChkPantallaCompleta" Content="Abrir emuladores en pantalla completa"
+                                              FontSize="12" Foreground="{DynamicResource ColorTexto}"
+                                              Margin="0,0,0,14"/>
 
-                                    <StackPanel Grid.Column="0" Margin="0,0,10,0">
-                                        <CheckBox x:Name="ChkSonidos" Content="Sonidos de la interfaz al navegar"
-                                                  FontSize="12" Foreground="{DynamicResource ColorTexto}"
-                                                  Checked="Sonidos_Changed" Unchecked="Sonidos_Changed"
-                                                  Margin="0,0,0,10"/>
-                                        <CheckBox x:Name="ChkSonidoVideo" Content="Vídeo de fondo con sonido"
-                                                  FontSize="12" Foreground="{DynamicResource ColorTexto}"
-                                                  Checked="AudioVideo_Changed" Unchecked="AudioVideo_Changed"
-                                                  Margin="0,0,0,10"/>
-                                        <CheckBox x:Name="ChkPantallaCompleta" Content="Abrir emuladores en pantalla completa"
-                                                  FontSize="12" Foreground="{DynamicResource ColorTexto}"/>
-                                    </StackPanel>
-
-                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="10,0,0,0">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="Auto"/>
-                                            </Grid.ColumnDefinitions>
-                                            <TextBlock Grid.Column="0" Text="Volumen del vídeo" FontSize="12"
-                                                       Foreground="{DynamicResource ColorTextoSuave}"
-                                                       VerticalAlignment="Center"/>
-                                            <TextBlock x:Name="TxtVolumen" Grid.Column="1" FontSize="12" FontFamily="Consolas"
-                                                       Foreground="{DynamicResource ColorTexto}"
-                                                       HorizontalAlignment="Right" Text="35%"/>
-                                        </Grid>
-                                        <Slider x:Name="SldVolumen" Minimum="0" Maximum="100" Value="35"
-                                                ValueChanged="Volumen_Changed" Margin="0,6,0,0"/>
-                                    </StackPanel>
-                                </Grid>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="Volumen del vídeo" FontSize="12"
+                                                   Foreground="{DynamicResource ColorTextoSuave}"
+                                                   VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="TxtVolumen" Grid.Column="1" FontSize="12" FontFamily="Consolas"
+                                                   Foreground="{DynamicResource ColorTexto}"
+                                                   HorizontalAlignment="Right" Text="35%"/>
+                                    </Grid>
+                                    <Slider x:Name="SldVolumen" Minimum="0" Maximum="100" Value="35"
+                                            ValueChanged="Volumen_Changed" Margin="0,6,0,0"/>
+                                </StackPanel>
                             </Border>
                         </StackPanel>
                     </Border>

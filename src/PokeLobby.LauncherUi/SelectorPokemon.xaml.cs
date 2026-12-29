@@ -26,7 +26,9 @@ public partial class SelectorPokemon : Window
         bool Shiny,
         bool Debilitado,
         string Etiqueta,
-        string Tooltip);
+        string Tooltip,
+        bool Bloqueado = false,
+        string? MotivoBloqueo = null);
 
     private readonly List<EntradaObjetivo> _objetivos;
     private readonly Dictionary<string, Border> _tarjetas = new(StringComparer.Ordinal);
@@ -49,17 +51,34 @@ public partial class SelectorPokemon : Window
                 p.IsShiny,
                 o.Ubicacion.EsEquipo && p.Stat_HPCurrent <= 0,
                 o.Etiqueta(),
-                o.OcultarDetalles ? "" : InfoPkm(p));
+                o.OcultarDetalles ? "" : InfoPkm(p),
+                o.Bloqueado,
+                o.MotivoBloqueo);
         }))
+    {
+    }
+
+    public SelectorPokemon(string titulo, IEnumerable<ObjetivoRemoto> objetivos)
+        : this(titulo, objetivos.Select(o => new EntradaObjetivo(
+            o.Ubicacion,
+            o.Species,
+            o.Nombre,
+            o.Nivel,
+            o.Shiny,
+            o.Debilitado,
+            o.Etiqueta,
+            "",
+            o.Bloqueado,
+            o.MotivoBloqueo)))
     {
     }
 
     public SelectorPokemon(
         string titulo,
-        IEnumerable<(int PartyIndex, int Box, int Slot, ushort Species, string Nombre, int Nivel, bool Shiny, bool Debilitado, string Etiqueta, string Tooltip)> objetivos)
+        IEnumerable<(int PartyIndex, int Box, int Slot, ushort Species, string Nombre, int Nivel, bool Shiny, bool Debilitado, string Etiqueta, string Tooltip, bool Bloqueado, string? MotivoBloqueo)> objetivos)
         : this(titulo, objetivos.Select(o => new EntradaObjetivo(
             new UbicacionPkm(o.PartyIndex, o.Box, o.Slot),
-            o.Species, o.Nombre, o.Nivel, o.Shiny, o.Debilitado, o.Etiqueta, o.Tooltip)))
+            o.Species, o.Nombre, o.Nivel, o.Shiny, o.Debilitado, o.Etiqueta, o.Tooltip, o.Bloqueado, o.MotivoBloqueo)))
     {
     }
 
@@ -68,8 +87,11 @@ public partial class SelectorPokemon : Window
         InitializeComponent();
         _objetivos = objetivos.ToList();
         TxtTitulo.Text = titulo;
+        var disponibles = _objetivos.Count(o => !o.Bloqueado);
+        var bloqueados = _objetivos.Count - disponibles;
         TxtSubtitulo.Text = "Elige un hueco del equipo o de una caja (doble clic para aceptar). " +
-                            _objetivos.Count + " Pokémon disponibles.";
+                            disponibles + " Pokémon disponibles" +
+                            (bloqueados > 0 ? $" · {bloqueados} bloqueado(s)." : ".");
         ConstruirEquipo();
         ConstruirCajas();
     }
@@ -194,6 +216,40 @@ public partial class SelectorPokemon : Window
                 ? new SolidColorBrush(Color.FromRgb(255, 203, 5))
                 : (Brush)Application.Current.Resources["ColorTextoSuave"],
         });
+
+        if (objetivo.Bloqueado)
+        {
+            panel.Opacity = 0.35;
+            var capa = new Grid();
+            capa.Children.Add(panel);
+            capa.Children.Add(new TextBlock
+            {
+                Text = "🔒",
+                FontSize = 36,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                Opacity = 0.72,
+                IsHitTestVisible = false,
+            });
+            borde.Child = capa;
+            borde.Background = new SolidColorBrush(Color.FromRgb(14, 17, 26));
+            borde.Cursor = Cursors.No;
+            if (!string.IsNullOrWhiteSpace(objetivo.MotivoBloqueo))
+            {
+                borde.ToolTip = new ToolTip
+                {
+                    Content = new TextBlock { Text = "🔒 " + objetivo.MotivoBloqueo, FontSize = 12, Foreground = new SolidColorBrush(Color.FromRgb(232, 232, 240)) },
+                    Background = new SolidColorBrush(Color.FromRgb(22, 27, 41)),
+                    BorderBrush = new SolidColorBrush(Color.FromRgb(58, 66, 88)),
+                    BorderThickness = new Thickness(1),
+                    Padding = new Thickness(10, 6, 10, 6),
+                    HasDropShadow = true,
+                    Placement = System.Windows.Controls.Primitives.PlacementMode.Mouse,
+                };
+            }
+            _tarjetas[Clave(ubi)] = borde;
+            return borde;
+        }
 
         borde.Child = panel;
         borde.Cursor = Cursors.Hand;

@@ -209,6 +209,26 @@ public sealed class AccionLauncher
             : null
         : null;
 
+    public uint? ParamUInt(string clave) => Params?[clave] is JsonValue v
+        ? v.TryGetValue<uint>(out var u) ? u
+            : v.TryGetValue<long>(out var l) && l is >= 0 and <= uint.MaxValue ? (uint)l
+            : v.TryGetValue<string>(out var s) && uint.TryParse(s, out var p) ? p
+            : null
+        : null;
+
+    /// <summary>
+    /// True si la acción es un ataque recibido de un rival que debe aplicarse obligatoriamente
+    /// al abrir el juego sin dar opción a cancelarlo/rechazarlo.
+    /// </summary>
+    public bool EsEfectoRivalObligatorio()
+    {
+        if (Type != AccionTipo.CardEffect) return false;
+        if (ParamBool("mandatory") == true) return true;
+        var phase = ParamStr("phase");
+        return string.Equals(phase, "apply_rival", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(phase, "steal_from_rival", StringComparison.OrdinalIgnoreCase);
+    }
+
     public List<string> ParamStrList(string clave)
     {
         if (Params?[clave] is not JsonArray arr) return [];

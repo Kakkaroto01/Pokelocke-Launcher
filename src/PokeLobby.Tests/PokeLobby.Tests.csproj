@@ -28,6 +28,13 @@
     <Compile Include="..\PokeLobby.Randomizer\RandomizerSettings.cs" LinkBase="Randomizer" />
     <Compile Include="..\PokeLobby.Randomizer\AjustesDefecto.cs" LinkBase="Randomizer" />
     <Compile Include="..\PokeLobby.Watcher\LibraryStore.cs" LinkBase="Watcher" />
+    <Compile Include="..\PokeLobby.Watcher\HuellasStore.cs" LinkBase="Watcher" />
+    <Compile Include="..\PokeLobby.Watcher\ResumenPartida.cs" LinkBase="Watcher" />
+    <Compile Include="..\PokeLobby.Watcher\SaveWatcher.cs" LinkBase="Watcher" />
+    <Compile Include="..\PokeLobby.Client\Dtos.cs" LinkBase="Client" />
+    <Compile Include="..\PokeLobby.Emulator\EmulatorService.cs" LinkBase="Emulator" />
+    <Compile Include="..\PokeLobby.Emulator\RutasWindows.cs" LinkBase="Emulator" />
+    <Compile Include="..\PokeLobby.Emulator\AzaharConfig.cs" LinkBase="Emulator" />
   </ItemGroup>
 
   <!-- Fixture de HeartGold (formato de disco exacto) para los tests de efectos -->

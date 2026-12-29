@@ -203,7 +203,9 @@ public partial class MainWindow : Window, IComponentConnector
 					SaveFile saveFile2 = SaveUtil.GetSaveFile(item);
 					if (saveFile2 != null)
 					{
-						File.Copy(item, $"{Path.GetFileNameWithoutExtension(item)}.bak-reparacion-{DateTime.Now:yyyyMMdd-HHmmss}", overwrite: true);
+						var carpetaBak = Path.GetDirectoryName(item) ?? "";
+						var rutaBak = Path.Combine(carpetaBak, $"{Path.GetFileNameWithoutExtension(item)}.bak-reparacion-{DateTime.Now:yyyyMMdd-HHmmss}");
+						File.Copy(item, rutaBak, overwrite: true);
 						InyectorEquipo.GuardarSave(saveFile2, item);
 						SaveFile saveFile3 = SaveUtil.GetSaveFile(item);
 						Log((saveFile3 != null && saveFile3.ChecksumsValid) ? ("✔ Reparada: " + Path.GetFileName(item) + " (checksums válidos)") : ("✗ No se pudo reparar: " + Path.GetFileName(item)));
@@ -385,6 +387,102 @@ public partial class MainWindow : Window, IComponentConnector
 	private void BtnCarameloraros_Click(object sender, RoutedEventArgs e) => DarObjetosBiblioteca("Rare Candy", "Carameloraros");
 
 	private void BtnEscamasCorazon_Click(object sender, RoutedEventArgs e) => DarObjetosBiblioteca("Heart Scale", "Escamas Corazón");
+
+	private static bool EsRomInfierno(RomEntry? rom) =>
+		rom is not null && (rom.EsModoInfierno || (!string.IsNullOrWhiteSpace(rom.RomPath) && File.Exists(rom.RomPath + ".infierno")));
+
+	private void BtnTutoresGratis_Click(object sender, RoutedEventArgs e)
+	{
+		if (EmuladorAbierto())
+		{
+			Aviso("Cierra el emulador antes de activar Tutores gratis (el emulador sobrescribe el .sav al salir).");
+			return;
+		}
+		if (_romSeleccionada is not RomEntry rom || !EsRomInfierno(rom))
+		{
+			Aviso("Esta opción solo está disponible para ROMs generadas en Modo Infierno.");
+			return;
+		}
+		var save = ResolverSavePath(rom);
+		if (save is null)
+		{
+			Aviso("Esa ROM todavía no tiene partida guardada.");
+			return;
+		}
+		try
+		{
+			string[] partes = ["Red Shard", "Blue Shard", "Yellow Shard", "Green Shard"];
+			int partesAnadidas = 0;
+			bool bpAplicados = false;
+
+			if (string.Equals(PkhexVariants.ObtenerVarianteParaRom(rom), PkhexVariants.USUM_GEN7_EXPANSION, StringComparison.OrdinalIgnoreCase)
+				&& UsumExpansionHost.Disponible(_ajustes.VendorDir))
+			{
+				foreach (var parte in partes)
+					partesAnadidas += UsumExpansionHost.DarObjetoBiblioteca(_ajustes.VendorDir, save, parte);
+			}
+			else
+			{
+				var sav = SaveUtil.GetSaveFile(save) ?? throw new InvalidOperationException("no se pudo leer la partida");
+				var cantidad = sav.Generation >= 6 ? 995 : 99;
+				foreach (var parte in partes)
+					partesAnadidas += EfectosCartas.DarObjetoPorNombre(sav, [parte], cantidad);
+				bpAplicados = IntentarFijarBpMaximos(sav, 9999);
+				InyectorEquipo.GuardarSave(sav, save);
+			}
+
+			var resumen = new List<string>();
+			if (bpAplicados) resumen.Add("9999 PB");
+			if (partesAnadidas > 0) resumen.Add($"{partesAnadidas} Partes de colores");
+
+			if (resumen.Count > 0)
+			{
+				var txt = string.Join(" + ", resumen);
+				Log($"🔥 Tutores gratis (Infierno) aplicados en «{rom.Name}»: {txt}");
+				Aviso($"Listo para tutores gratis en «{rom.Name}»: añadidos {txt}.");
+			}
+			else
+			{
+				Aviso($"Esta partida de «{rom.Name}» no usa PB ni Partes de colores para tutores.");
+			}
+		}
+		catch (Exception ex)
+		{
+			Log("Tutores gratis: " + ex.Message);
+			Aviso("No se pudieron aplicar los recursos de tutores: " + ex.Message);
+		}
+	}
+
+	private static bool IntentarFijarBpMaximos(SaveFile sav, int objetivoBp)
+	{
+		try
+		{
+			// 1) Propiedad directa BP (SAV3E, SAV4, SAV5, SAV6, SAV7...)
+			if (IntentarEscribirPropiedadBp(sav, objetivoBp)) return true;
+
+			// 2) Sub-bloque Misc.BP (SAV6AO, SAV7SM, SAV7USUM, etc.)
+			var propMisc = sav.GetType().GetProperty("Misc");
+			var miscObj = propMisc?.GetValue(sav);
+			if (miscObj is not null && IntentarEscribirPropiedadBp(miscObj, objetivoBp)) return true;
+		}
+		catch
+		{
+			// Si el juego no tiene Puntos de Batalla, se omite silenciosamente.
+		}
+		return false;
+	}
+
+	private static bool IntentarEscribirPropiedadBp(object target, int valor)
+	{
+		var prop = target.GetType().GetProperty("BP") ?? target.GetType().GetProperty("BattlePoints");
+		if (prop is null || !prop.CanWrite) return false;
+		var tipo = prop.PropertyType;
+		if (tipo == typeof(int)) { prop.SetValue(target, valor); return true; }
+		if (tipo == typeof(uint)) { prop.SetValue(target, (uint)valor); return true; }
+		if (tipo == typeof(ushort)) { prop.SetValue(target, (ushort)Math.Min(valor, ushort.MaxValue)); return true; }
+		if (tipo == typeof(short)) { prop.SetValue(target, (short)Math.Min(valor, short.MaxValue)); return true; }
+		return false;
+	}
 
 	/// <summary>Botón de la biblioteca: añade objetos (caramelos, escamas…) a la partida de la ROM seleccionada.</summary>
 	/// <summary>Biblioteca: vincula la ROM seleccionada con un locke de la app (se guarda en vinculos.json).</summary>
@@ -614,7 +712,6 @@ public partial class MainWindow : Window, IComponentConnector
 				var partida = PartidaAnil.Cargar(rutaSave, pbs);
 				var okAnil = await _firebase.EscribirEquipoAsync(_lockeId, _playerTag, EquipoAnil.Construir(partida));
 				Log(okAnil ? "👥 Equipo de Añil publicado en myTeam" : "No se pudo publicar myTeam (Añil)");
-				if (okAnil) TxtLockeLiveUltimaSubida.Text = $"{DateTime.Now:HH:mm} · Equipo publicado";
 				return;
 			}
 			var romSave = RomParaSave(rutaSave);
@@ -626,14 +723,18 @@ public partial class MainWindow : Window, IComponentConnector
 				if (eqVar is null) return;
 				var okVar = await _firebase.EscribirEquipoAsync(_lockeId, _playerTag, eqVar.Value.Equipo);
 				Log(okVar ? "👥 Equipo publicado en myTeam (USUM Gen7 Expansion)" : "No se pudo publicar myTeam");
-				if (okVar) TxtLockeLiveUltimaSubida.Text = $"{DateTime.Now:HH:mm} · {eqVar.Value.PartyCount} Pokémon";
+				var snapVar = UsumExpansionHost.ConstruirRosterSnapshot(_ajustes.VendorDir, rutaSave, _lockeActivo?.Juego ?? romSave.DetectedGame ?? "");
+				if (snapVar is not null)
+					await _firebase.GuardarRosterSnapshotAsync(_lockeId, _playerTag, snapVar);
+				await SincronizarTrackerSaveAsync(rutaSave, romSave);
 				return;
 			}
 			var sav = SaveUtil.GetSaveFile(rutaSave);
 			if (sav is null) return;
 			var ok = await _firebase.EscribirEquipoAsync(_lockeId, _playerTag, EquipoRemoto.Construir(sav));
 			Log(ok ? "👥 Equipo publicado en myTeam (6 huecos)" : "No se pudo publicar myTeam");
-			if (ok) TxtLockeLiveUltimaSubida.Text = $"{DateTime.Now:HH:mm} · {sav.PartyCount} Pokémon";
+			await _firebase.GuardarRosterSnapshotAsync(_lockeId, _playerTag, RosterSnapshot.Construir(sav, _lockeActivo?.Juego ?? romSave?.DetectedGame ?? ""));
+			await SincronizarTrackerSaveAsync(rutaSave, romSave);
 		}
 		catch (Exception ex)
 		{
@@ -654,12 +755,13 @@ public partial class MainWindow : Window, IComponentConnector
 		return _biblioteca.FirstOrDefault(r => string.Equals(ResolverSavePath(r), rutaSave, StringComparison.OrdinalIgnoreCase));
 	}
 
-	private async Task AplicarPendientesCoreAsync(bool conConfirmacion, RomEntry? romObjetivo = null)
+	private async Task<bool> AplicarPendientesCoreAsync(bool conConfirmacion, RomEntry? romObjetivo = null)
 	{
 		if (_procesandoCola)
 		{
-			return;
+			return !conConfirmacion;
 		}
+		var hayObligatorias = false;
 		try
 		{
 			try
@@ -668,7 +770,7 @@ public partial class MainWindow : Window, IComponentConnector
 				if (_cola == null || _firebase == null)
 				{
 					Aviso("Conecta Firebase e inicia sesión primero.");
-					return;
+					return true;
 				}
 				var romParaAutoLocke = romObjetivo ?? (_lockeId.Length == 0 ? RomDeLaUltimaPartida() : null);
 				if (romParaAutoLocke is not null)
@@ -678,20 +780,33 @@ public partial class MainWindow : Window, IComponentConnector
 				if (_lockeId.Length == 0 || _playerTag.Length == 0)
 				{
 					Aviso("Conecta un locke primero (lista Locke → Conectar en vivo).");
-					return;
+					return true;
 				}
 				if (EmuladorAbierto())
 				{
-					Aviso("El emulador está abierto: ciérralo antes de aplicar acciones (el emulador sobrescribe el .sav al salir).");
-					return;
+					if (conConfirmacion)
+					{
+						try
+						{
+							var colaActual = await _firebase.LeerColaAsync(_lockeId, _playerTag);
+							if (colaActual.Values.Any(v => (v.Status == "pending" || v.Status == "applying") && v.EsEfectoRivalObligatorio()))
+							{
+								Aviso("Tienes efectos obligatorios enviados por un rival pendientes de aplicar.\n\nCierra primero el emulador y vuelve a pulsar Jugar.");
+								return false;
 							}
+						}
+						catch { }
+					}
+					Aviso("El emulador está abierto: ciérralo antes de aplicar acciones (el emulador sobrescribe el .sav al salir).");
+					return true;
+				}
 
 			// CLAVE: se aplica a la ROM con la que se está jugando (o a la elegida), NO a la última usada.
 			var rom = romObjetivo ?? RomParaElLocke(_lockeActivo?.Juego, _lockeId) ?? RomDeLaUltimaPartida();
 			if (rom is null)
 			{
 				Aviso("No hay ninguna ROM en la biblioteca. Abre la Biblioteca y añade una.");
-				return;
+				return true;
 			}
 			string? save = ResolverSavePath(rom);
 			if (save is not null) Log($"Aplicando acciones a «{rom.Name}» · partida: {save}");
@@ -702,7 +817,7 @@ public partial class MainWindow : Window, IComponentConnector
 			{
 				Estado("Sin partida guardada: guarda en el emulador y reintenta", "#FFA726");
 				Log("No hay partida guardada todavía para «" + rom.Name + "»: no se aplican acciones (el emulador la creará al guardar).");
-				return;
+				return true;
 			}
 				List<KeyValuePair<string, AccionLauncher>> pendientes = (from kv in (await _firebase.LeerColaAsync(_lockeId, _playerTag)).Where((KeyValuePair<string, AccionLauncher> kv) =>
 					{
@@ -719,7 +834,7 @@ public partial class MainWindow : Window, IComponentConnector
 						Estado("No hay acciones pendientes ahora", "#4CAF50");
 						Aviso("No hay cambios pendientes para aplicar al .sav.");
 					}
-					return;
+					return true;
 				}
 				string lista = string.Join("\n", pendientes.Select((KeyValuePair<string, AccionLauncher> kv) =>
 				{
@@ -742,23 +857,27 @@ public partial class MainWindow : Window, IComponentConnector
 					string text2 = text;
 					return "• " + text2 + ((value.Status == "applying") ? " (reanudada)" : "");
 				}));
-				if (conConfirmacion)
+				hayObligatorias = pendientes.Any(kv => kv.Value.EsEfectoRivalObligatorio());
+				if (conConfirmacion && !hayObligatorias)
 				{
 					MessageBoxResult seguir = MessageBox.Show(this, $"Hay {pendientes.Count} acción(es) pendientes de la app que se aplicarán a la partida ANTES de jugar:\n\n{lista}\n\n¿Continuar?", "Aplicar pendientes de la app", MessageBoxButton.YesNo, MessageBoxImage.Question);
 					if (seguir != MessageBoxResult.Yes)
 					{
-						return;
+						return true;
 					}
 					goto IL_03e1;
 				}
-				Log($"⚡ Aplicando {pendientes.Count} acción(es): {lista.Replace("\n", " · ")}");
+				if (hayObligatorias)
+					Log($"⚡ Cartas de rival pendientes (aplicación obligatoria): {lista.Replace("\n", " · ")}");
+				else
+					Log($"⚡ Aplicando {pendientes.Count} acción(es): {lista.Replace("\n", " · ")}");
 				goto IL_03e1;
 				IL_03e1:
 				_procesandoCola = true;
 				BtnAplicarCambiosSav.IsEnabled = false;
-				BtnAplicarCambiosSav.Content = "⏳  Aplicando cambios…";
+				TxtAplicarCambiosSav.Text = "Aplicando cambios…";
 				BtnAplicarCambiosBib.IsEnabled = false;
-				BtnAplicarCambiosBib.Content = "⏳  Aplicando cambios…";
+				TxtAplicarCambiosBib.Text = "Aplicando cambios…";
 				Estado("Aplicando acciones de la app…", "#FFA726");
 				List<ResultadoAccion> resultadosAplicados;
 				if (string.Equals(PkhexVariants.ObtenerVarianteParaRom(rom), PkhexVariants.USUM_GEN7_EXPANSION, StringComparison.OrdinalIgnoreCase)
@@ -776,11 +895,21 @@ public partial class MainWindow : Window, IComponentConnector
 					Log("  → [" + r.Estado + "] " + r.ResultMessage + ((r.ErrorMessage == null) ? "" : (" (" + r.ErrorMessage + ")")));
 				}
 				Estado("Acciones de la app procesadas", "#4CAF50");
-				if (!conConfirmacion && resultadosAplicados.Count > 0)
+				if (resultadosAplicados.Any(r => r.Estado == AccionEstado.Aplicada))
+					await SincronizarEquipoAsync(save);
+				if ((!conConfirmacion || hayObligatorias) && resultadosAplicados.Count > 0)
 				{
 					var resumen = string.Join("\n", resultadosAplicados.Select(r =>
 						$"• [{r.Estado}] {r.ResultMessage}" + (string.IsNullOrWhiteSpace(r.ErrorMessage) ? "" : $" ({r.ErrorMessage})")));
 					Aviso($"Cambios procesados sobre «{rom.Name}»:\n\n{resumen}");
+				}
+				var obligatorioSinAplicar = hayObligatorias && pendientes
+					.Where(kv => kv.Value.EsEfectoRivalObligatorio())
+					.Any(kv => resultadosAplicados.FirstOrDefault(r => r.ActionId == kv.Key)?.Estado == AccionEstado.Pendiente);
+				if (obligatorioSinAplicar && conConfirmacion)
+				{
+					Aviso("Quedan cartas obligatorias de un rival pendientes de aplicar. No puedes iniciar la partida hasta completarlas.");
+					return false;
 				}
 				goto end_IL_0047;
 			}
@@ -789,16 +918,22 @@ public partial class MainWindow : Window, IComponentConnector
 				Exception ex2 = ex;
 				Log("ERROR al aplicar pendientes: " + ex2.Message);
 				Estado("Error aplicando acciones", "#EF5350");
+				if (hayObligatorias && conConfirmacion)
+				{
+					Aviso("No se pudieron aplicar las cartas obligatorias de un rival (" + ex2.Message + "). Inténtalo de nuevo antes de jugar.");
+					return false;
+				}
 				goto end_IL_0047;
 			}
 			end_IL_0047:;
+			return true;
 		}
 		finally
 		{
 			_procesandoCola = false;
-			BtnAplicarCambiosSav.Content = "🔄  Aplicar cambios al .sav";
+			TxtAplicarCambiosSav.Text = "Aplicar cambios al .sav";
 			BtnAplicarCambiosSav.IsEnabled = RomDeLaUltimaPartida() is not null;
-			BtnAplicarCambiosBib.Content = "🔄  Aplicar cambios";
+			TxtAplicarCambiosBib.Text = "Aplicar cambios";
 			BtnAplicarCambiosBib.IsEnabled = _romSeleccionada is not null;
 			await ActualizarPendientesAsync();
 			await ActualizarMetricasBiblioteca();
@@ -826,7 +961,7 @@ public partial class MainWindow : Window, IComponentConnector
 			Background = new SolidColorBrush(Color.FromRgb(18, 18, 31)),
 			Content = new ScrollViewer
 			{
-				VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+				VerticalScrollBarVisibility = ScrollBarVisibility.Hidden,
 				Content = panel
 			}
 		};
@@ -868,9 +1003,72 @@ public partial class MainWindow : Window, IComponentConnector
 		return selector.ShowDialog() == true ? selector.Elegido : null;
 	}
 
+	private UbicacionPkm? DialogoObjetivoRival(string titulo, List<ObjetivoRemoto> objetivos)
+	{
+		if (objetivos.Count == 0)
+		{
+			Aviso("El rival no tiene Pokémon sincronizados en el equipo ni en las cajas.");
+			return null;
+		}
+		var selector = new SelectorPokemon(titulo, objetivos)
+		{
+			Owner = this
+		};
+		return selector.ShowDialog() == true ? selector.Elegido : null;
+	}
+
+	private (int PartyIndex, int Box, int Slot)? DialogoObjetivoRivalResumen(
+		string titulo,
+		List<(uint Pid, int PartyIndex, int Box, int Slot, ushort Species, string Nombre, int Nivel, bool Shiny, bool Debilitado, string Etiqueta, bool Bloqueado, string? MotivoBloqueo)> objetivos)
+	{
+		var lista = objetivos.Select(o => new ObjetivoRemoto(
+			o.Pid, new UbicacionPkm(o.PartyIndex, o.Box, o.Slot),
+			o.Species, o.Nombre, o.Nivel, o.Shiny, o.Debilitado, o.Etiqueta, o.Bloqueado, o.MotivoBloqueo)).ToList();
+		var ubi = DialogoObjetivoRival(titulo, lista);
+		return ubi is null ? null : (ubi.PartyIndex, ubi.Box, ubi.Slot);
+	}
+
+	private static readonly (Nature Nat, string Etiqueta)[] NaturalezasEs =
+	[
+		(Nature.Hardy,   "Fuerte (neutra)"),
+		(Nature.Lonely,  "Huraña (+Atq / -Def)"),
+		(Nature.Brave,   "Audaz (+Atq / -Vel)"),
+		(Nature.Adamant, "Firme (+Atq / -AtqEsp)"),
+		(Nature.Naughty, "Pícara (+Atq / -DefEsp)"),
+		(Nature.Bold,    "Osada (+Def / -Atq)"),
+		(Nature.Docile,  "Dócil (neutra)"),
+		(Nature.Relaxed, "Plácida (+Def / -Vel)"),
+		(Nature.Impish,  "Agitada (+Def / -AtqEsp)"),
+		(Nature.Lax,     "Floja (+Def / -DefEsp)"),
+		(Nature.Timid,   "Miedosa (+Vel / -Atq)"),
+		(Nature.Hasty,   "Activa (+Vel / -Def)"),
+		(Nature.Serious, "Seria (neutra)"),
+		(Nature.Jolly,   "Alegre (+Vel / -AtqEsp)"),
+		(Nature.Naive,   "Ingenua (+Vel / -DefEsp)"),
+		(Nature.Modest,  "Modesta (+AtqEsp / -Atq)"),
+		(Nature.Mild,    "Afable (+AtqEsp / -Def)"),
+		(Nature.Quiet,   "Mansa (+AtqEsp / -Vel)"),
+		(Nature.Bashful, "Tímida (neutra)"),
+		(Nature.Rash,    "Alocada (+AtqEsp / -DefEsp)"),
+		(Nature.Calm,    "Serena (+DefEsp / -Atq)"),
+		(Nature.Gentle,  "Amable (+DefEsp / -Def)"),
+		(Nature.Sassy,   "Grosera (+DefEsp / -Vel)"),
+		(Nature.Careful, "Cauta (+DefEsp / -AtqEsp)"),
+		(Nature.Quirky,  "Rara (neutra)"),
+	];
+
+	private Nature? DialogoNaturaleza(string titulo)
+	{
+		var etiquetas = NaturalezasEs.Select(n => n.Etiqueta).ToList();
+		var elegida = DialogoTextoDeLista(titulo, "Naturaleza (escribe para filtrar):", etiquetas);
+		if (string.IsNullOrWhiteSpace(elegida)) return null;
+		var match = NaturalezasEs.FirstOrDefault(n => string.Equals(n.Etiqueta, elegida, StringComparison.OrdinalIgnoreCase));
+		return match.Etiqueta is null ? null : match.Nat;
+	}
+
 	private (int PartyIndex, int Box, int Slot)? DialogoObjetivoResumen(
 		string titulo,
-		List<(int PartyIndex, int Box, int Slot, ushort Species, string Nombre, int Nivel, bool Shiny, bool Debilitado, string Etiqueta, string Tooltip)> objetivos)
+		List<(int PartyIndex, int Box, int Slot, ushort Species, string Nombre, int Nivel, bool Shiny, bool Debilitado, string Etiqueta, string Tooltip, bool Bloqueado, string? MotivoBloqueo)> objetivos)
 	{
 		if (objetivos.Count == 0)
 		{
@@ -896,7 +1094,11 @@ public partial class MainWindow : Window, IComponentConnector
 			EmuladorAbierto,
 			msg => Dispatcher.Invoke(() => Log(msg)),
 			(titulo, objetivos) => Dispatcher.Invoke(() => DialogoObjetivoResumen(titulo, objetivos)),
+			(titulo, objetivos) => Dispatcher.Invoke(() => DialogoObjetivoRivalResumen(titulo, objetivos)),
+			titulo => Dispatcher.Invoke(() => { var n = DialogoNaturaleza(titulo); return n.HasValue ? (int?)n.Value : null; }),
+			(titulo, rivales) => Dispatcher.Invoke(() => DialogoTextoDeLista(titulo, "Rival:", rivales)),
 			titulo => Dispatcher.Invoke(() => DialogoRepartoEvs(titulo)),
+			(titulo, maxEvs, actuales) => Dispatcher.Invoke(() => DialogoAdicionEvs(titulo, maxEvs, actuales)),
 			(titulo, maxMov) => Dispatcher.Invoke(() => DialogoMovimiento(titulo, maxMov, nombresMov)),
 			(titulo, actuales) => Dispatcher.Invoke(() => DialogoMovimientoReemplazo(titulo, actuales, nombresMov)),
 			(titulo, opciones) => Dispatcher.Invoke(() => DialogoMovimientoDeLista(titulo, opciones, nombresMov)),
@@ -1262,8 +1464,8 @@ public partial class MainWindow : Window, IComponentConnector
 		return elegido[0];
 	}
 
-	/// <summary>Diálogo de texto simple (mote).</summary>
-	private string? DialogoMote(string titulo)
+	/// <summary>Diálogo de texto simple (mote / ruta).</summary>
+	private string? DialogoMote(string titulo, string etiquetaCampo = "Mote:")
 	{
 		TextBox caja = new TextBox { Text = "" };
 		string?[] elegido = new string?[1];
@@ -1276,7 +1478,7 @@ public partial class MainWindow : Window, IComponentConnector
 			Foreground = new SolidColorBrush(Color.FromRgb(232, 232, 240)),
 			TextWrapping = TextWrapping.Wrap,
 		});
-		stackPanel.Children.Add(TituloDialogo("Mote:"));
+		stackPanel.Children.Add(TituloDialogo(etiquetaCampo));
 		stackPanel.Children.Add(caja);
 		Button boton = BotonConfirmacion("Aceptar");
 		stackPanel.Children.Add(boton);
@@ -1366,6 +1568,137 @@ public partial class MainWindow : Window, IComponentConnector
 		return resultado[0];
 	}
 
+	private Dictionary<string, int>? DialogoAdicionEvs(string titulo, int presupuestoMax, int[] evsActuales)
+	{
+		Dictionary<string, TextBox> cajas = new();
+		StackPanel stackPanel = new StackPanel { Margin = new Thickness(18.0) };
+		stackPanel.Children.Add(new TextBlock
+		{
+			Text = titulo,
+			FontSize = 15.0,
+			FontWeight = FontWeights.Bold,
+			TextWrapping = TextWrapping.Wrap,
+			Foreground = new SolidColorBrush(Color.FromRgb(232, 232, 240))
+		});
+		stackPanel.Children.Add(TituloDialogo($"Reparte libremente hasta {presupuestoMax} EVs entre las estadísticas que quieras (máx. 252 por stat · 510 total):"));
+		TextBlock txtTotal = new TextBlock
+		{
+			Text = $"Repartidos: 0 / {presupuestoMax} EVs (restan: {presupuestoMax})",
+			Foreground = new SolidColorBrush(Color.FromRgb(byte.MaxValue, 167, 38)),
+			FontWeight = FontWeights.Bold,
+			Margin = new Thickness(0.0, 2.0, 0.0, 8.0)
+		};
+
+		void ActualizarTotal()
+		{
+			int sumado = cajas.Values.Sum(c => int.TryParse(c.Text, out int v) ? Math.Max(0, v) : 0);
+			int restante = presupuestoMax - sumado;
+			bool superaCap = false;
+			int idx = 0;
+			foreach (string st in EfectosCartas.Stats)
+			{
+				int val = cajas.TryGetValue(st, out var tb) && int.TryParse(tb.Text, out int parsed) ? parsed : 0;
+				if (val < 0 || evsActuales[idx] + val > 252) superaCap = true;
+				idx++;
+			}
+			txtTotal.Text = restante >= 0
+				? $"Repartidos: {sumado} / {presupuestoMax} EVs (restan: {restante})"
+				: $"Excedido en {-restante} EVs ({sumado} / {presupuestoMax})";
+			txtTotal.Foreground = new SolidColorBrush((restante < 0 || superaCap)
+				? Color.FromRgb(239, 83, 80)
+				: Color.FromRgb(byte.MaxValue, 167, 38));
+		}
+
+		for (int i = 0; i < EfectosCartas.Stats.Count; i++)
+		{
+			string stat = EfectosCartas.Stats[i];
+			int actual = evsActuales[i];
+			int maxAddStat = Math.Max(0, Math.Min(presupuestoMax, 252 - actual));
+
+			StackPanel fila = new StackPanel
+			{
+				Orientation = Orientation.Horizontal,
+				Margin = new Thickness(0.0, 4.0, 0.0, 0.0)
+			};
+			fila.Children.Add(new TextBlock
+			{
+				Text = stat.ToUpperInvariant(),
+				Width = 48.0,
+				FontWeight = FontWeights.SemiBold,
+				VerticalAlignment = VerticalAlignment.Center,
+				Foreground = new SolidColorBrush(Color.FromRgb(232, 232, 240))
+			});
+			fila.Children.Add(new TextBlock
+			{
+				Text = $"actual: {actual} (máx +{maxAddStat})",
+				Width = 148.0,
+				FontSize = 11.5,
+				VerticalAlignment = VerticalAlignment.Center,
+				Foreground = new SolidColorBrush(Color.FromRgb(166, 173, 200))
+			});
+			TextBox textBox = new TextBox
+			{
+				Width = 80.0,
+				Text = "0",
+				IsEnabled = maxAddStat > 0
+			};
+			textBox.TextChanged += (_, _) => ActualizarTotal();
+			cajas[stat] = textBox;
+			fila.Children.Add(textBox);
+
+			Button btnResto = new Button
+			{
+				Content = "+Resto",
+				Padding = new Thickness(8.0, 3.0, 8.0, 3.0),
+				Margin = new Thickness(8.0, 0.0, 0.0, 0.0),
+				FontSize = 11.0,
+				IsEnabled = maxAddStat > 0
+			};
+			btnResto.Click += (_, _) =>
+			{
+				int actualCaja = int.TryParse(textBox.Text, out int c) ? Math.Max(0, c) : 0;
+				int usadosOtros = cajas.Where(kv => kv.Key != stat)
+					.Sum(kv => int.TryParse(kv.Value.Text, out int v) ? Math.Max(0, v) : 0);
+				int disponible = Math.Max(0, presupuestoMax - usadosOtros);
+				int nuevo = Math.Min(disponible, maxAddStat);
+				if (nuevo == 0 && actualCaja == 0) return;
+				textBox.Text = nuevo.ToString();
+			};
+			fila.Children.Add(btnResto);
+			stackPanel.Children.Add(fila);
+		}
+
+		stackPanel.Children.Add(txtTotal);
+		Dictionary<string, int>?[] resultado = new Dictionary<string, int>[1];
+		Button button = BotonConfirmacion("Aplicar EVs");
+		stackPanel.Children.Add(button);
+		Window ventana = CrearDialogo(this, titulo, stackPanel, 470);
+		button.Click += (_, _) =>
+		{
+			Dictionary<string, int> dict = new();
+			foreach (var (key, tb) in cajas)
+			{
+				if (!int.TryParse(tb.Text.Trim(), out int parsed) || parsed < 0)
+				{
+					MessageBox.Show(ventana, $"Valor no válido en {key.ToUpperInvariant()}.", "Reparto no válido", MessageBoxButton.OK, MessageBoxImage.Exclamation);
+					return;
+				}
+				dict[key] = parsed;
+			}
+			if (ColaLauncherService.AdicionEvsValida(dict, evsActuales, presupuestoMax, out string motivo))
+			{
+				resultado[0] = dict;
+				ventana.Close();
+			}
+			else
+			{
+				MessageBox.Show(ventana, motivo, "Reparto no válido", MessageBoxButton.OK, MessageBoxImage.Exclamation);
+			}
+		};
+		ventana.ShowDialog();
+		return resultado[0];
+	}
+
 	private int? DialogoNivel(string titulo)
 	{
 		TextBox caja = new TextBox
@@ -1421,8 +1754,6 @@ public partial class MainWindow : Window, IComponentConnector
 		}
 		TxtCuenta.Text = "Sin cuenta";
 		BtnCuenta.Content = "Iniciar sesión";
-		CmbLockesLocke.ItemsSource = null;
-		CmbPlayersLocke.ItemsSource = null;
 		// TxtLockeConectado eliminado en el rediseño
 		// TxtLockeConectado.Text = "";
 	}
@@ -1454,8 +1785,6 @@ public partial class MainWindow : Window, IComponentConnector
 				_ajustes.CuentaRefreshToken = "";
 				_ajustes.Guardar();
 				_lockesFirebase.Clear();
-				CmbLockesLocke.ItemsSource = null;
-				CmbPlayersLocke.ItemsSource = null;
 				ActualizarBotonCuenta();
 				ActualizarEstadoFirebase();
 				// TxtLockeConectado eliminado en el rediseño
@@ -1595,7 +1924,6 @@ public partial class MainWindow : Window, IComponentConnector
 				{
 				}
 			}
-			CmbLockesLocke.ItemsSource = vistas;
 			Log($"Tus lockes: {vistas.Count}");
 			var ultimaRom = RomDeLaUltimaPartida();
 			var lockeUltimaId = ultimaRom is not null ? _vinculos.LockeDeRom(ultimaRom.RomPath) : null;
@@ -1604,7 +1932,6 @@ public partial class MainWindow : Window, IComponentConnector
 				: null;
 			if (vistaVinculada != null)
 			{
-				CmbLockesLocke.SelectedItem = vistaVinculada;
 				Log($"🔗 Locke vinculado a «{ultimaRom!.Name}» detectado: conectando automáticamente...");
 				await ConectarLockeAsync(vistaVinculada.Id, _miPlayerTag, silencioso: true);
 			}
@@ -1613,8 +1940,7 @@ public partial class MainWindow : Window, IComponentConnector
 				LockeVista mia = vistas.FirstOrDefault((LockeVista v) => _lockesFirebase.TryGetValue(v.Id, out Locke value) && value.Players.ContainsKey(_playerTag));
 				if ((object)mia != null)
 				{
-					CmbLockesLocke.SelectedItem = mia;
-					Log("Locke tuyo detectado y preseleccionado: " + mia.ToString());
+					Log("Locke tuyo detectado: " + mia.ToString());
 				}
 			}
 			ActualizarHeroUltimaPartida();
@@ -1659,34 +1985,6 @@ public partial class MainWindow : Window, IComponentConnector
 
 	private void Log(string linea)
 	{
-		var hora = DateTime.Now.ToString("HH:mm:ss");
-		((DispatcherObject)this).Dispatcher.Invoke((Action)(() =>
-		{
-			if (TxtLogLocke is null) return;
-			var doc = TxtLogLocke.Document;
-			while (doc.Blocks.Count >= 200)
-				doc.Blocks.Remove(doc.Blocks.FirstBlock);
-
-			var colorHora = "#DFE2F2";
-			if (linea.Contains("ERROR", StringComparison.OrdinalIgnoreCase) || linea.Contains("error", StringComparison.Ordinal))
-				colorHora = "#FFB4AB";
-			else if (linea.Contains("pendiente", StringComparison.OrdinalIgnoreCase) || linea.Contains("cola", StringComparison.OrdinalIgnoreCase) || linea.Contains("sav", StringComparison.OrdinalIgnoreCase))
-				colorHora = "#FFB95F";
-			else if (linea.Contains("firebase", StringComparison.OrdinalIgnoreCase) || linea.Contains("conectado", StringComparison.OrdinalIgnoreCase) || linea.Contains("publicado", StringComparison.OrdinalIgnoreCase) || linea.Contains("🔒", StringComparison.Ordinal) || linea.Contains("👥", StringComparison.Ordinal) || linea.Contains("🔗", StringComparison.Ordinal))
-				colorHora = "#4AE176";
-
-			var p = new System.Windows.Documents.Paragraph { Margin = new Thickness(0, 0, 0, 6) };
-			p.Inlines.Add(new System.Windows.Documents.Run($"[{hora}] ")
-			{
-				Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString(colorHora))
-			});
-			p.Inlines.Add(new System.Windows.Documents.Run(linea)
-			{
-				Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#A7ABBA"))
-			});
-			doc.Blocks.Add(p);
-			TxtLogLocke.ScrollToEnd();
-		}));
 		try
 		{
 			File.AppendAllText(RutaLog, $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {linea}{Environment.NewLine}");
@@ -1807,13 +2105,27 @@ public partial class MainWindow : Window, IComponentConnector
         };
     }
 
+    /// <summary>Parsea <see cref="RomEntry.LastPlayed"/> como fecha real (ignora «Never», «Nunca» o vacíos).</summary>
+    private static DateTime? FechaUltimaPartida(string? lastPlayed)
+    {
+        if (string.IsNullOrWhiteSpace(lastPlayed)) return null;
+        if (string.Equals(lastPlayed, "Never", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(lastPlayed, "Nunca", StringComparison.OrdinalIgnoreCase))
+            return null;
+        if (DateTime.TryParseExact(lastPlayed.Trim(),
+                ["yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd HH:mm", "yyyy-MM-dd"],
+                System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.None, out var exacta))
+            return exacta;
+        return DateTime.TryParse(lastPlayed, out var fecha) ? fecha : null;
+    }
+
     /// <summary>Formatea una fecha «yyyy-MM-dd HH:mm» a «dd MMM · HH:mm» (es-ES).</summary>
     private static string FormatoFechaCorto(string? lastPlayed)
     {
-        if (string.IsNullOrWhiteSpace(lastPlayed)) return "";
-        if (DateTime.TryParse(lastPlayed, out var fecha))
-            return fecha.ToString("dd MMM", new System.Globalization.CultureInfo("es-ES")) + " · " + fecha.ToString("HH:mm");
-        return lastPlayed;
+        var fecha = FechaUltimaPartida(lastPlayed);
+        if (fecha is null) return "";
+        return fecha.Value.ToString("dd MMM", new System.Globalization.CultureInfo("es-ES")) + " · " + fecha.Value.ToString("HH:mm");
     }
 
     /// <summary>Actualiza el Hero de «Última partida» con la ROM más reciente (consola, fecha, portada).</summary>
@@ -1822,44 +2134,25 @@ public partial class MainWindow : Window, IComponentConnector
         var rom = RomDeLaUltimaPartida();
         if (rom is null)
         {
-            TxtHeroConsola.Text = "";
+            TxtHeroConsola.Text = "—";
             TxtHeroFecha.Text = "";
             TxtHeroTitulo.Text = "Sin partidas todavía";
             TxtHeroArchivo.Text = "Añade una ROM con «Añadir ROM» y juega al menos una vez.";
-            TxtHeroDescripcion.Text = "";
             BtnJugarUltima.IsEnabled = false;
             BtnAplicarCambiosSav.IsEnabled = false;
             ImgPortadaHero.Source = null;
+            PanelHeroTrackerResumen.Visibility = Visibility.Collapsed;
             return;
         }
 
-        var consola = TextoConsola(rom);
-        var fecha = FormatoFechaCorto(rom.LastPlayed);
-        TxtHeroConsola.Text = consola;
-        TxtHeroFecha.Text = fecha;
+        TxtHeroConsola.Text = TextoConsola(rom);
+        TxtHeroFecha.Text = FormatoFechaCorto(rom.LastPlayed);
         TxtHeroTitulo.Text = string.IsNullOrWhiteSpace(rom.Name) ? "(sin nombre)" : rom.Name;
         TxtHeroArchivo.Text = Path.GetFileName(rom.RomPath);
-        var lockeIdRom = _vinculos.LockeDeRom(rom.RomPath);
-        if (!string.IsNullOrWhiteSpace(lockeIdRom))
-        {
-            var nombreLocke = _lockesFirebase.TryGetValue(lockeIdRom, out var locke) ? locke.Nombre : lockeIdRom;
-            var conectado = string.Equals(_lockeId, lockeIdRom, StringComparison.Ordinal) && _lockeActivo is not null;
-            TxtHeroDescripcion.Text = $"Locke vinculado: «{nombreLocke}»"
-                + (conectado ? " (conectado en vivo)." : ".")
-                + " Al iniciar se aplicarán automáticamente los objetos y cartas pendientes sobre el archivo de guardado.";
-        }
-        else if (_vinculos.EsSinLocke(rom.RomPath))
-        {
-            TxtHeroDescripcion.Text = "Partida sin locke vinculado (puedes vincular uno desde Biblioteca).";
-        }
-        else
-        {
-            TxtHeroDescripcion.Text = "Sin locke vinculado. Al iniciar podrás vincular un locke o jugar sin locke."
-                + (rom.SalaId > 0 ? " Vinculada a la sala «" + rom.RoomName + "»." : "");
-        }
         BtnJugarUltima.IsEnabled = true;
         BtnAplicarCambiosSav.IsEnabled = true;
         ImgPortadaHero.Source = ResolverCaratula(rom, _ajustes.DatosDir) is { } cover ? CargarImagen(cover) : null;
+        ActualizarResumenTrackerHero(rom);
     }
 
     /// <summary>Nombre visible de la sala/locke vinculada a una ROM (sin prefijo «Sala N ·»).</summary>
@@ -1874,38 +2167,40 @@ public partial class MainWindow : Window, IComponentConnector
         return null;
     }
 
-    /// <summary>Rellena hasta 3 filas de la biblioteca reciente con los últimos juegos jugados.</summary>
+    /// <summary>Rellena hasta 3 tarjetas verticales de la biblioteca reciente con los últimos juegos jugados.</summary>
     private void ActualizarBibliotecaReciente()
     {
         var recientes = _biblioteca
-            .Where(r => !string.IsNullOrEmpty(r.LastPlayed))
-            .OrderByDescending(r => r.LastPlayed)
+            .Select(r => (Rom: r, Fecha: FechaUltimaPartida(r.LastPlayed)))
+            .Where(x => x.Fecha.HasValue)
+            .OrderByDescending(x => x.Fecha!.Value)
+            .Select(x => x.Rom)
             .Take(3)
             .ToList();
 
-        var filas = new[]
+        var tarjetas = new[]
         {
-            (FilaReciente1, ImgCoverReciente1, TxtReciente1Nombre, TxtReciente1Info, TxtReciente1Fecha, BtnJugarReciente1),
-            (FilaReciente2, ImgCoverReciente2, TxtReciente2Nombre, TxtReciente2Info, TxtReciente2Fecha, BtnJugarReciente2),
-            (FilaReciente3, ImgCoverReciente3, TxtReciente3Nombre, TxtReciente3Info, TxtReciente3Fecha, BtnJugarReciente3),
+            (FilaReciente1, ImgCoverReciente1Brush, TxtReciente1Consola, TxtReciente1Nombre, TxtReciente1Info, TxtReciente1Fecha, BtnJugarReciente1),
+            (FilaReciente2, ImgCoverReciente2Brush, TxtReciente2Consola, TxtReciente2Nombre, TxtReciente2Info, TxtReciente2Fecha, BtnJugarReciente2),
+            (FilaReciente3, ImgCoverReciente3Brush, TxtReciente3Consola, TxtReciente3Nombre, TxtReciente3Info, TxtReciente3Fecha, BtnJugarReciente3),
         };
 
         TxtBibliotecaCount.Text = _biblioteca.Count == 1
             ? "1 ROM registrada en tu equipo"
             : _biblioteca.Count + " ROMs registradas en tu equipo";
 
-        for (var i = 0; i < filas.Length; i++)
+        for (var i = 0; i < tarjetas.Length; i++)
         {
-            var (fila, img, nombre, info, fecha, btnJugar) = filas[i];
+            var (fila, imgBrush, txtConsola, nombre, info, fecha, btnJugar) = tarjetas[i];
             if (i < recientes.Count)
             {
                 var rom = recientes[i];
                 fila.Visibility = Visibility.Visible;
-                img.Source = ResolverCaratula(rom, _ajustes.DatosDir) is { } cover ? CargarImagen(cover) : null;
+                imgBrush.ImageSource = ResolverCaratula(rom, _ajustes.DatosDir) is { } cover ? CargarImagen(cover) : null;
+                txtConsola.Text = TextoConsola(rom);
                 nombre.Text = string.IsNullOrWhiteSpace(rom.Name) ? "(sin nombre)" : rom.Name;
-                var consola = TextoConsola(rom);
                 var nombreSala = NombreLockeDeRom(rom);
-                info.Text = nombreSala is not null ? $"{consola} · {nombreSala}" : $"{consola} · Sin locke vinculado";
+                info.Text = nombreSala ?? "Sin locke vinculado";
                 fecha.Text = FormatoFechaCorto(rom.LastPlayed);
                 btnJugar.Tag = rom;
                 btnJugar.Visibility = Visibility.Visible;
@@ -1915,13 +2210,14 @@ public partial class MainWindow : Window, IComponentConnector
                 fila.Visibility = Visibility.Collapsed;
                 btnJugar.Visibility = Visibility.Collapsed;
                 btnJugar.Tag = null;
+                imgBrush.ImageSource = null;
             }
         }
 
         TxtBibliotecaVacia.Visibility = _biblioteca.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    /// <summary>Actualiza la card de Locke en vivo con el locke conectado o el estado vacío.</summary>
+    /// <summary>Actualiza la card de Locke en Inicio con el locke conectado o el estado vacío.</summary>
     private async Task ActualizarLockeEnVivo()
     {
         PanelLockeVacio.Visibility = Visibility.Collapsed;
@@ -1932,12 +2228,6 @@ public partial class MainWindow : Window, IComponentConnector
         BtnPublicarEquipoInicio.IsEnabled = false;
         BtnEnviarHofInicio.IsEnabled = false;
 
-        TxtLockeLiveRom.Text = "Sin ROM vinculada";
-        TxtLockeLiveSav.Text = "—";
-        TxtLockeLiveCola.Text = "0 objetos pendientes";
-        TxtLockeLiveCola.Foreground = (Brush)FindResource("ColorTextoSuave");
-        PathLockeCloudSync.Fill = (Brush)FindResource("ColorTextoSuave");
-
         if (_lockeActivo is null || string.IsNullOrWhiteSpace(_lockeId) || string.IsNullOrWhiteSpace(_playerTag))
         {
             PanelLockeVacio.Visibility = Visibility.Visible;
@@ -1946,24 +2236,19 @@ public partial class MainWindow : Window, IComponentConnector
 
         PanelLockeInfo.Visibility = Visibility.Visible;
         TxtLockeNombre.Text = _lockeActivo.Nombre;
-        PathLockeCloudSync.Fill = (Brush)FindResource("ColorOk");
 
         var rom = RomParaElLocke(_lockeActivo.Juego, _lockeId) ?? RomDeLaUltimaPartida();
         if (rom is not null)
         {
-            TxtLockeLiveRom.Text = rom.Name;
             var save = ResolverSavePath(rom);
             var saveFile = save is not null ? Path.GetFileName(save) : "Sin partida";
             TxtLockeSave.Text = saveFile;
-            TxtLockeLiveSav.Text = saveFile;
             BtnPublicarEquipoInicio.IsEnabled = save is not null;
             BtnEnviarHofInicio.IsEnabled = save is not null;
         }
         else
         {
             TxtLockeSave.Text = "Sin ROM vinculada";
-            TxtLockeLiveRom.Text = "Sin ROM vinculada";
-            TxtLockeLiveSav.Text = "—";
         }
 
         // Contar cambios pendientes en la cola del jugador.
@@ -1974,14 +2259,11 @@ public partial class MainWindow : Window, IComponentConnector
                 var cola = await _firebase.LeerColaAsync(_lockeId, _playerTag);
                 var pendientes = cola.Values.Count(v => v.Status == "pending" || v.Status == "applying");
                 TxtLockePendientes.Text = pendientes == 1 ? "1 objeto" : pendientes + " objetos";
-                TxtLockeLiveCola.Text = pendientes == 1 ? "1 objeto pendiente" : pendientes + " objetos pendientes";
-                TxtLockeLiveCola.Foreground = (Brush)FindResource(pendientes > 0 ? "ColorAviso" : "ColorTextoSuave");
             }
         }
         catch
         {
             TxtLockePendientes.Text = "? objetos";
-            TxtLockeLiveCola.Text = "? objetos pendientes";
         }
     }
 
@@ -2031,7 +2313,7 @@ public partial class MainWindow : Window, IComponentConnector
                 Text = "No hay ROMs en la biblioteca todavía. Pulsa «Añadir ROM» para empezar.",
                 FontSize = 12,
                 Foreground = (Brush)FindResource("ColorTextoSuave"),
-                Margin = new Thickness(0, 8, 0, 0),
+                Margin = new Thickness(6, 8, 6, 0),
                 TextWrapping = TextWrapping.Wrap,
             });
             return;
@@ -2046,144 +2328,120 @@ public partial class MainWindow : Window, IComponentConnector
             {
                 Background = (Brush)FindResource(esSeleccionada ? "ColorPanelContainerHigh" : "ColorPanelContainer"),
                 BorderBrush = esSeleccionada
-                    ? new SolidColorBrush((Color)ColorConverter.ConvertFromString("#B92318"))
+                    ? (Brush)FindResource("AcentoBrush")
                     : (Brush)FindResource("ColorBordeVariant"),
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(10),
-                Padding = new Thickness(14),
-                Margin = new Thickness(0, 0, 0, 10),
+                BorderThickness = new Thickness(esSeleccionada ? 1.5 : 1),
+                CornerRadius = new CornerRadius(12),
+                Margin = new Thickness(6, 0, 6, 12),
                 Cursor = Cursors.Hand,
-            };
-
-            var grid = new Grid();
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-
-            // Carátula
-            var imgBorder = new Border
-            {
-                Width = 48, Height = 48, CornerRadius = new CornerRadius(8),
-                Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#0B0F17")),
-                Margin = new Thickness(0, 0, 12, 0),
                 ClipToBounds = true,
             };
-            var img = new Image { Stretch = Stretch.UniformToFill };
-            var cover = ResolverCaratula(rom, _ajustes.DatosDir);
-            if (cover is not null) img.Source = CargarImagen(cover);
-            imgBorder.Child = img;
-            Grid.SetColumn(imgBorder, 0);
-            grid.Children.Add(imgBorder);
 
-            // Centro: nombre + consola + locke
-            var centerStack = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) };
-            centerStack.Children.Add(new TextBlock
+            var root = new Grid();
+            root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(146) });
+            root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+            // Portada superior
+            var coverHost = new Border
+            {
+                CornerRadius = new CornerRadius(11, 11, 0, 0),
+                Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#0B0F17")),
+                ClipToBounds = true,
+            };
+            var coverGrid = new Grid();
+            var cover = ResolverCaratula(rom, _ajustes.DatosDir);
+            if (cover is not null)
+            {
+                var imgBorder = new Border { CornerRadius = new CornerRadius(11, 11, 0, 0) };
+                imgBorder.Background = new ImageBrush(CargarImagen(cover))
+                {
+                    Stretch = Stretch.UniformToFill,
+                    AlignmentX = AlignmentX.Center,
+                    AlignmentY = AlignmentY.Center,
+                };
+                coverGrid.Children.Add(imgBorder);
+            }
+
+            // Degradado inferior sutil
+            coverGrid.Children.Add(new System.Windows.Shapes.Rectangle
+            {
+                VerticalAlignment = VerticalAlignment.Bottom,
+                Height = 40,
+                Fill = new LinearGradientBrush(
+                    Color.FromArgb(0, 27, 31, 43),
+                    Color.FromArgb(215, 27, 31, 43),
+                    new Point(0.5, 0),
+                    new Point(0.5, 1)),
+            });
+
+            // Badge de consola (+ ACTIVA si seleccionada)
+            var consolaBadge = new Border
+            {
+                HorizontalAlignment = HorizontalAlignment.Left,
+                VerticalAlignment = VerticalAlignment.Top,
+                Margin = new Thickness(10, 10, 0, 0),
+                Padding = new Thickness(8, 3, 8, 3),
+                CornerRadius = new CornerRadius(6),
+                Background = esSeleccionada
+                    ? (Brush)FindResource("AcentoBrush")
+                    : new SolidColorBrush(Color.FromArgb(205, 10, 14, 25)),
+                BorderBrush = esSeleccionada
+                    ? Brushes.Transparent
+                    : new SolidColorBrush(Color.FromArgb(70, 255, 255, 255)),
+                BorderThickness = new Thickness(1),
+                Child = new TextBlock
+                {
+                    Text = esSeleccionada ? $"{TextoConsola(rom)} · ACTIVA" : TextoConsola(rom),
+                    FontSize = 9.5,
+                    FontWeight = FontWeights.Bold,
+                    Foreground = Brushes.White,
+                }
+            };
+            coverGrid.Children.Add(consolaBadge);
+            coverHost.Child = coverGrid;
+            Grid.SetRow(coverHost, 0);
+            root.Children.Add(coverHost);
+
+            // Texto inferior
+            var infoStack = new StackPanel { Margin = new Thickness(12, 10, 12, 12) };
+            infoStack.Children.Add(new TextBlock
             {
                 Text = string.IsNullOrWhiteSpace(rom.Name) ? "(sin nombre)" : rom.Name,
-                FontSize = 14,
+                FontSize = 13,
                 FontWeight = FontWeights.SemiBold,
                 Foreground = (Brush)FindResource("ColorTexto"),
+                TextWrapping = TextWrapping.NoWrap,
                 TextTrimming = TextTrimming.CharacterEllipsis,
             });
 
-            var metaRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 0) };
-            var consolaBadge = new Border
-            {
-                Background = (Brush)FindResource("ColorPanelContainerLow"),
-                BorderBrush = (Brush)FindResource("ColorBordeVariant"),
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(4),
-                Padding = new Thickness(6, 2, 6, 2),
-                Margin = new Thickness(0, 0, 8, 0),
-                Child = new TextBlock
-                {
-                    Text = TextoConsola(rom),
-                    FontSize = 10.5,
-                    FontFamily = new FontFamily("Consolas"),
-                    FontWeight = FontWeights.SemiBold,
-                    Foreground = (Brush)FindResource("ColorTexto"),
-                }
-            };
-            metaRow.Children.Add(consolaBadge);
-
             var nombreSala = NombreLockeDeRom(rom);
-            var tieneLocke = nombreSala is not null;
-            var lockeTexto = nombreSala ?? "Sin locke vinculado";
-
-            if (tieneLocke)
+            infoStack.Children.Add(new TextBlock
             {
-                metaRow.Children.Add(new Border
-                {
-                    Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#3D2B0D")),
-                    BorderBrush = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#7A5314")),
-                    BorderThickness = new Thickness(1),
-                    CornerRadius = new CornerRadius(10),
-                    Padding = new Thickness(8, 2, 8, 2),
-                    Child = new TextBlock
-                    {
-                        Text = lockeTexto,
-                        FontSize = 10.5,
-                        FontWeight = FontWeights.SemiBold,
-                        Foreground = (Brush)FindResource("ColorAviso"),
-                    }
-                });
-            }
-            else
-            {
-                metaRow.Children.Add(new TextBlock
-                {
-                    Text = lockeTexto,
-                    FontSize = 11,
-                    Foreground = (Brush)FindResource("ColorTextoSuave"),
-                    VerticalAlignment = VerticalAlignment.Center,
-                });
-            }
-
-            centerStack.Children.Add(metaRow);
-            Grid.SetColumn(centerStack, 1);
-            grid.Children.Add(centerStack);
-
-            // Derecha: fecha + estado seleccionada
-            var rightStack = new StackPanel { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Right };
-            var fechaTexto = string.IsNullOrWhiteSpace(rom.LastPlayed)
-                ? "Sin jugar"
-                : (rom.LastPlayed.Length >= 10 ? rom.LastPlayed[..10] : rom.LastPlayed);
-            rightStack.Children.Add(new TextBlock
-            {
-                Text = fechaTexto,
+                Text = nombreSala ?? "Sin locke vinculado",
                 FontSize = 11,
-                FontFamily = new FontFamily("Consolas"),
-                Foreground = (Brush)FindResource("ColorTextoSuave"),
-                HorizontalAlignment = HorizontalAlignment.Right,
+                FontWeight = nombreSala is not null ? FontWeights.SemiBold : FontWeights.Normal,
+                Foreground = (Brush)FindResource(nombreSala is not null ? "ColorOk" : "ColorTextoSuave"),
+                Margin = new Thickness(0, 3, 0, 0),
+                TextWrapping = TextWrapping.NoWrap,
+                TextTrimming = TextTrimming.CharacterEllipsis,
             });
-            if (esSeleccionada)
-            {
-                rightStack.Children.Add(new TextBlock
-                {
-                    Text = "Seleccionada",
-                    FontSize = 11,
-                    FontWeight = FontWeights.SemiBold,
-                    Foreground = (Brush)FindResource("AcentoBrush"),
-                    HorizontalAlignment = HorizontalAlignment.Right,
-                    Margin = new Thickness(0, 3, 0, 0),
-                });
-            }
-            else if (!string.IsNullOrWhiteSpace(rom.LastPlayed) && rom.LastPlayed.Length >= 16)
-            {
-                rightStack.Children.Add(new TextBlock
-                {
-                    Text = rom.LastPlayed.Substring(11, 5),
-                    FontSize = 11,
-                    FontFamily = new FontFamily("Consolas"),
-                    Foreground = (Brush)FindResource("ColorTextoSuave"),
-                    HorizontalAlignment = HorizontalAlignment.Right,
-                    Margin = new Thickness(0, 3, 0, 0),
-                });
-            }
-            Grid.SetColumn(rightStack, 2);
-            grid.Children.Add(rightStack);
 
-            card.Child = grid;
+            var fechaJugada = FechaUltimaPartida(rom.LastPlayed);
+            var fechaTexto = fechaJugada is null ? "Sin jugar" : FormatoFechaCorto(rom.LastPlayed);
+            infoStack.Children.Add(new TextBlock
+            {
+                Text = $"{TextoConsola(rom)} · {fechaTexto}",
+                FontSize = 10.5,
+                Foreground = (Brush)FindResource("ColorTextoSuave"),
+                Margin = new Thickness(0, 5, 0, 0),
+                TextWrapping = TextWrapping.NoWrap,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+            });
+
+            Grid.SetRow(infoStack, 1);
+            root.Children.Add(infoStack);
+
+            card.Child = root;
             var romLocal = rom;
             card.MouseLeftButtonUp += (_, _) =>
             {
@@ -2209,6 +2467,9 @@ public partial class MainWindow : Window, IComponentConnector
         BtnEnviarHofBib.IsEnabled = hayRom;
         BtnEscamasCorazon.IsEnabled = hayRom;
         BtnCarameloraros.IsEnabled = hayRom;
+        var esInfierno = EsRomInfierno(rom);
+        BtnTutoresGratis.Visibility = esInfierno ? Visibility.Visible : Visibility.Collapsed;
+        BtnTutoresGratis.IsEnabled = esInfierno;
         BtnBorrarRom.IsEnabled = hayRom;
 
         if (rom is null)
@@ -2238,7 +2499,9 @@ public partial class MainWindow : Window, IComponentConnector
         TxtDetJugador.Text = !string.IsNullOrWhiteSpace(_playerTag)
             ? _playerTag
             : (TxtCuenta.Text != "Sin cuenta" ? TxtCuenta.Text.Replace("👤 ", "") : "—");
-        TxtDetUltima.Text = string.IsNullOrWhiteSpace(rom.LastPlayed) ? "Nunca" : rom.LastPlayed;
+        TxtDetUltima.Text = FechaUltimaPartida(rom.LastPlayed) is { } dtUltima
+            ? dtUltima.ToString("yyyy-MM-dd HH:mm")
+            : "Nunca";
 
         var save = ResolverSavePath(rom);
         TxtDetSave.Text = save ?? "Todavía no existe (el emulador la creará al guardar)";
@@ -2353,8 +2616,10 @@ public partial class MainWindow : Window, IComponentConnector
     private RomEntry? RomDeLaUltimaPartida()
     {
         return _biblioteca
-            .Where(r => !string.IsNullOrEmpty(r.LastPlayed))
-            .OrderByDescending(r => r.LastPlayed)
+            .Select(r => (Rom: r, Fecha: FechaUltimaPartida(r.LastPlayed)))
+            .Where(x => x.Fecha.HasValue)
+            .OrderByDescending(x => x.Fecha!.Value)
+            .Select(x => x.Rom)
             .FirstOrDefault()
             ?? _biblioteca.FirstOrDefault(r => ResolverSavePath(r) is not null)
             ?? _biblioteca.FirstOrDefault();
@@ -2596,7 +2861,7 @@ private string? ResolverSavePath(RomEntry rom)
         if (decision == DecisionLockeAlJugar.Cancelar) return;
         if (decision == DecisionLockeAlJugar.AplicarYContinuar)
         {
-            await AplicarPendientesCoreAsync(conConfirmacion: true, rom);
+            if (!await AplicarPendientesCoreAsync(conConfirmacion: true, rom)) return;
             if (save is not null) await SincronizarEquipoAsync(save);
         }
         else
@@ -2620,7 +2885,7 @@ private string? ResolverSavePath(RomEntry rom)
             watcher.Start(Path.GetDirectoryName(save)!);
             _watcher = watcher;
         }
-        rom.LastPlayed = DateTime.Now.ToString("yyyy-MM-dd HH:mm");
+        rom.LastPlayed = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
         GuardarBiblioteca();
         ActualizarHeroUltimaPartida();
         ActualizarBibliotecaReciente();
@@ -2646,8 +2911,10 @@ private string? ResolverSavePath(RomEntry rom)
 				return;
 			}
 			bool switchExterno = consola == ConsolaJuego.Switch && EmuladorSwitch.Configurado;
+			bool tresDsExterno = consola == ConsolaJuego.TresDs && Emulador3DS.Configurado;
+			bool anilSinVendor = consola == ConsolaJuego.Anil;
 			string vendor = _ajustes.VendorDir;
-			if (!switchExterno && (string.IsNullOrWhiteSpace(vendor) || !Directory.Exists(vendor)))
+			if (!switchExterno && !tresDsExterno && !anilSinVendor && (string.IsNullOrWhiteSpace(vendor) || !Directory.Exists(vendor)))
 			{
 				Aviso((consola == ConsolaJuego.Switch) ? "Esta ROM es de Switch: configura el ejecutable del emulador en ⚙ Ajustes (o la carpeta vendor)." : "No encuentro la carpeta vendor\\ con los emuladores. Configúrala en ⚙ Ajustes.");
 				return;
@@ -2683,7 +2950,9 @@ private string? ResolverSavePath(RomEntry rom)
 			var decision = await PrepararLockeParaJugarAsync(rom);
 			if (decision == DecisionLockeAlJugar.Cancelar) return;
 			if (decision == DecisionLockeAlJugar.AplicarYContinuar)
-				await AplicarPendientesCoreAsync(conConfirmacion: true, rom);
+			{
+				if (!await AplicarPendientesCoreAsync(conConfirmacion: true, rom)) return;
+			}
 			else
 				Log($"▶ Iniciando «{rom.Name}» sin locke.");
 			if (EmuladorAbierto())
@@ -2718,7 +2987,7 @@ private string? ResolverSavePath(RomEntry rom)
 			watcher.GuardadoCambiado += AlCambiarPartida;
 			watcher.Start(Path.GetDirectoryName(save));
 			_watcher = watcher;
-			rom.LastPlayed = DateTime.Now.ToString("yyyy-MM-dd HH:mm");
+			rom.LastPlayed = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
 			GuardarBiblioteca();
 			ActualizarHeroUltimaPartida();
 			ActualizarBibliotecaReciente();
@@ -2781,6 +3050,21 @@ private string? ResolverSavePath(RomEntry rom)
 				}
 			}));
 
+			// Sincronizar equipo, rosterSnapshot (sin spoilers) y Tracker local cada vez que el jugador guarda la partida.
+			_ = Dispatcher.InvokeAsync(async () =>
+			{
+				try
+				{
+					await SincronizarEquipoAsync(cambio.FilePath);
+					if (_firebase is null || _lockeId.Length == 0 || _playerTag.Length == 0)
+						await SincronizarTrackerSaveAsync(cambio.FilePath);
+				}
+				catch (Exception ex)
+				{
+					Log("ERROR sincronizando partida: " + ex.Message);
+				}
+			}).Task.Unwrap();
+
 			// El envío de equipos/etapas a Hall of Fame es manual desde el botón "🏆 Hall of Fame".
 		}
 		catch (Exception ex)
@@ -2799,39 +3083,6 @@ private string? ResolverSavePath(RomEntry rom)
 	{
 		return string.Join(Environment.NewLine, from l in texto.Split('\n')
 			select "   | " + l.TrimEnd());
-	}
-
-	private void CmbLockesLocke_SelectionChanged(object sender, SelectionChangedEventArgs e)
-	{
-		if (!(CmbLockesLocke.SelectedItem is LockeVista lockeVista) || !_lockesFirebase.TryGetValue(lockeVista.Id, out Locke value))
-		{
-			CmbPlayersLocke.ItemsSource = null;
-			return;
-		}
-		List<string> list = value.Players.Keys.OrderBy((string k) => k).ToList();
-		CmbPlayersLocke.ItemsSource = list;
-		if (list.Count > 0)
-		{
-			if (!string.IsNullOrWhiteSpace(_miPlayerTag) && list.Contains(_miPlayerTag))
-				CmbPlayersLocke.SelectedItem = _miPlayerTag;
-			else
-				CmbPlayersLocke.SelectedIndex = 0;
-		}
-	}
-
-	private async void BtnConectarLocke_Click(object sender, RoutedEventArgs e)
-	{
-		if (_firebase == null)
-		{
-			Aviso("Configura Firebase en ⚙ Ajustes primero.");
-			return;
-		}
-		if (CmbLockesLocke.SelectedItem is not LockeVista vista)
-		{
-			Aviso("Selecciona un locke de la lista.");
-			return;
-		}
-		await ConectarLockeAsync(vista.Id, CmbPlayersLocke.SelectedItem as string, silencioso: false);
 	}
 
 	private async Task<bool> ConectarLockeAsync(string lockeId, string? playerTagPreferido = null, bool silencioso = false)
@@ -2859,13 +3110,6 @@ private string? ResolverSavePath(RomEntry rom)
 			_lockeActivo = locke;
 			_lockesFirebase[lockeId] = locke;
 
-			if (CmbLockesLocke.ItemsSource is IEnumerable<LockeVista> vistas)
-			{
-				var vista = vistas.FirstOrDefault(v => string.Equals(v.Id, lockeId, StringComparison.Ordinal));
-				if (vista != null && !Equals(CmbLockesLocke.SelectedItem, vista))
-					CmbLockesLocke.SelectedItem = vista;
-			}
-
 			try
 			{
 				var romVinculada = _vinculos.RomDe(_lockeId);
@@ -2884,17 +3128,13 @@ private string? ResolverSavePath(RomEntry rom)
 				? playerTagPreferido
 				: !string.IsNullOrWhiteSpace(_miPlayerTag) && _lockeActivo.Players.ContainsKey(_miPlayerTag)
 					? _miPlayerTag
-					: (CmbPlayersLocke.SelectedItem as string is { Length: > 0 } sel && _lockeActivo.Players.ContainsKey(sel))
-						? sel
-						: _lockeActivo.Players.Keys.FirstOrDefault() ?? "";
+					: _lockeActivo.Players.Keys.FirstOrDefault() ?? "";
 			if (tag.Length == 0)
 			{
 				if (!silencioso) Aviso("El locke no tiene jugadores todavía.");
 				return false;
 			}
 			_playerTag = tag;
-			if (CmbPlayersLocke.ItemsSource is IEnumerable<string> players && players.Contains(_playerTag))
-				CmbPlayersLocke.SelectedItem = _playerTag;
 
 			Log("\ud83d\udd12 Locke conectado en vivo: «" + _lockeActivo.Nombre + "» — jugadores: " + string.Join(", ", _lockeActivo.Players.Keys));
 			_ctsLocke?.Cancel();
@@ -3125,39 +3365,67 @@ private string? ResolverSavePath(RomEntry rom)
 
 	private async Task SuscribirLockeEnVivoAsync(string lockeId, CancellationToken ct)
 	{
-		try
+		int[] esperasSeg = [2, 5, 15, 30];
+		int intento = 0;
+		while (!ct.IsCancellationRequested)
 		{
-			await _firebase.SuscribirLockeAsync(lockeId, (string evento) =>
+			try
 			{
-				string text = DescribirEvento(evento);
-				Log("\ud83d\udd01 " + text);
-				bool esCola = evento.Contains("launcherQueue", StringComparison.Ordinal);
-				bool tocaMiEquipo = evento.Contains("players/" + _playerTag, StringComparison.Ordinal) && (evento.Contains("inventario", StringComparison.Ordinal) || evento.Contains("myTeam", StringComparison.Ordinal));
-				((DispatcherObject)this).Dispatcher.Invoke<Task>((Func<Task>)(async () =>
+				await _firebase.SuscribirLockeAsync(lockeId, (string evento) =>
 				{
-					if (esCola)
+					intento = 0;
+					string text = DescribirEvento(evento);
+					Log("\ud83d\udd01 " + text);
+					bool esCola = evento.Contains("launcherQueue", StringComparison.Ordinal);
+					bool tocaMiEquipo = evento.Contains("players/" + _playerTag, StringComparison.Ordinal) && (evento.Contains("inventario", StringComparison.Ordinal) || evento.Contains("myTeam", StringComparison.Ordinal));
+					_ = Dispatcher.InvokeAsync(async () =>
 					{
-						Estado("¡La app envió una acción a la cola!", "#FFA726");
-						await ActualizarPendientesAsync();
-					}
-					else if (tocaMiEquipo)
-					{
-						Estado("¡Cambios en tu locke! (cartas/equipo)", "#FFA726");
-					}
-					if (evento.Contains("\"path\":\"/\"", StringComparison.Ordinal))
-					{
-						await ActualizarPendientesAsync();
-					}
-				}));
-			}, ct);
-		}
-		catch (OperationCanceledException)
-		{
-		}
-		catch (Exception ex2)
-		{
-			Exception ex3 = ex2;
-			Log("Suscripción en vivo terminada: " + ex3.Message);
+						try
+						{
+							if (esCola)
+							{
+								Estado("¡La app envió una acción a la cola!", "#FFA726");
+								await ActualizarPendientesAsync();
+							}
+							else if (tocaMiEquipo)
+							{
+								Estado("¡Cambios en tu locke! (cartas/equipo)", "#FFA726");
+							}
+							if (evento.Contains("\"path\":\"/\"", StringComparison.Ordinal))
+							{
+								await ActualizarPendientesAsync();
+							}
+						}
+						catch (Exception ex)
+						{
+							Log("ERROR procesando evento en vivo: " + ex.Message);
+						}
+					}).Task.Unwrap();
+				}, ct);
+
+				if (!ct.IsCancellationRequested)
+				{
+					await Task.Delay(TimeSpan.FromSeconds(2), ct);
+				}
+			}
+			catch (OperationCanceledException)
+			{
+				break;
+			}
+			catch (Exception ex)
+			{
+				int espera = esperasSeg[Math.Min(intento, esperasSeg.Length - 1)];
+				intento++;
+				Log($"Suscripción en vivo desconectada ({ex.Message}); reintentando en {espera}s…");
+				try
+				{
+					await Task.Delay(TimeSpan.FromSeconds(espera), ct);
+				}
+				catch (OperationCanceledException)
+				{
+					break;
+				}
+			}
 		}
 	}
 
@@ -3318,6 +3586,7 @@ private string? ResolverSavePath(RomEntry rom)
 		{
 			IsEditable = true,
 			ItemsSource = etapas,
+			SelectedItem = etapas.Contains(defecto) ? defecto : null,
 			Text = defecto,
 			Margin = new Thickness(0, 0, 0, 12),
 			Padding = new Thickness(8, 6, 8, 6),
@@ -3375,6 +3644,16 @@ private string? ResolverSavePath(RomEntry rom)
 				Aviso("No hay ROMs en la biblioteca con partida conocida.");
 				return;
 			}
+			if (EmuladorAbierto())
+			{
+				Aviso("Cierra el emulador antes de inyectar el equipo en la partida para evitar corrupción o sobrescrituras.");
+				return;
+			}
+			if (string.Equals(PkhexVariants.ObtenerVarianteParaRom(rom), PkhexVariants.USUM_GEN7_EXPANSION, StringComparison.OrdinalIgnoreCase))
+			{
+				Aviso("La inyección directa de equipo no es compatible todavía con USUM Expanded; usa la cola del Launcher.");
+				return;
+			}
 			string save = ResolverSavePath(rom) ?? throw new InvalidOperationException("No encuentro la partida (.sav) de esa ROM.");
 			MyTeam equipo = await _firebase.LeerEquipoAsync(_lockeId, _playerTag);
 			List<MonEquipo> list = equipo?.Slots;
@@ -3386,6 +3665,9 @@ private string? ResolverSavePath(RomEntry rom)
 			MessageBoxResult confirmar = MessageBox.Show(this, $"¿Inyectar el equipo de la app ({equipo.Slots.Count} Pokémon) en la partida?\n\n{save}", "Inyectar equipo de PokeLocke", MessageBoxButton.YesNo, MessageBoxImage.Question);
 			if (confirmar == MessageBoxResult.Yes)
 			{
+				var bakDir = Path.GetDirectoryName(save) ?? "";
+				var bakPath = Path.Combine(bakDir, $"{Path.GetFileNameWithoutExtension(save)}.bak-{DateTime.Now:yyyyMMdd-HHmmss}{Path.GetExtension(save)}");
+				if (File.Exists(save)) File.Copy(save, bakPath, overwrite: true);
 				SaveFile sav = ResumenPartidaService.Abrir(save);
 				List<PKM> inyectados = InyectorEquipo.Inyectar(sav, new PlayerLocke
 				{
@@ -3411,13 +3693,13 @@ private string? ResolverSavePath(RomEntry rom)
     {
         if (sender is not Button boton) return;
         SonidosUi.PlayClick();
-        if (ReferenceEquals(boton, BtnNavLocke))
-            MostrarSeccion("locke");
+        if (ReferenceEquals(boton, BtnNavTracker))
+            MostrarSeccion("tracker");
         else if (ReferenceEquals(boton, BtnNavBiblioteca))
             MostrarSeccion("biblioteca");
         else
             MostrarSeccion("inicio");
-        foreach (var b in new[] { BtnNavInicio, BtnNavBiblioteca, BtnNavLocke })
+        foreach (var b in new[] { BtnNavInicio, BtnNavBiblioteca, BtnNavTracker })
             b.Tag = ReferenceEquals(b, boton) ? "activo" : null;
         BtnNavRandomizar.Tag = null;
         BtnNavAjustes.Tag = null;
@@ -3427,7 +3709,7 @@ private string? ResolverSavePath(RomEntry rom)
     {
         SonidosUi.PlayClick();
         MostrarSeccion("biblioteca");
-        foreach (var b in new[] { BtnNavInicio, BtnNavLocke, BtnNavRandomizar, BtnNavAjustes })
+        foreach (var b in new[] { BtnNavInicio, BtnNavTracker, BtnNavRandomizar, BtnNavAjustes })
             b.Tag = null;
         BtnNavBiblioteca.Tag = "activo";
     }
@@ -3436,26 +3718,17 @@ private string? ResolverSavePath(RomEntry rom)
     {
         SonidosUi.PlayClick();
         MostrarSeccion("biblioteca");
-        foreach (var b in new[] { BtnNavInicio, BtnNavLocke, BtnNavRandomizar, BtnNavAjustes })
+        foreach (var b in new[] { BtnNavInicio, BtnNavTracker, BtnNavRandomizar, BtnNavAjustes })
             b.Tag = null;
         BtnNavBiblioteca.Tag = "activo";
     }
 
-    private void BtnAbrirPanelLocke_Click(object sender, RoutedEventArgs e)
-    {
-        SonidosUi.PlayClick();
-        MostrarSeccion("locke");
-        foreach (var b in new[] { BtnNavInicio, BtnNavBiblioteca, BtnNavRandomizar, BtnNavAjustes })
-            b.Tag = null;
-        BtnNavLocke.Tag = "activo";
-    }
-
-    /// <summary>Cambia la sección visible de la ventana principal (inicio/locke/biblioteca/randomizador/ajustes).</summary>
+    /// <summary>Cambia la sección visible de la ventana principal (inicio/biblioteca/tracker/randomizador/ajustes).</summary>
     private void MostrarSeccion(string seccion)
     {
         _seccionActual = seccion;
         PanelInicio.Visibility = seccion == "inicio" ? Visibility.Visible : Visibility.Collapsed;
-        PanelLocke.Visibility = seccion == "locke" ? Visibility.Visible : Visibility.Collapsed;
+        PanelTracker.Visibility = seccion == "tracker" ? Visibility.Visible : Visibility.Collapsed;
         PanelBiblioteca.Visibility = seccion == "biblioteca" ? Visibility.Visible : Visibility.Collapsed;
         PanelRandomizador.Visibility = seccion == "randomizador" ? Visibility.Visible : Visibility.Collapsed;
         PanelAjustes.Visibility = seccion == "ajustes" ? Visibility.Visible : Visibility.Collapsed;
@@ -3463,19 +3736,22 @@ private string? ResolverSavePath(RomEntry rom)
         {
             "biblioteca" => "Biblioteca de ROMs",
             "randomizador" => "Randomizador",
-            "locke" => "Locke en vivo",
+            "tracker" => "Nuzlocke Tracker",
             "ajustes" => "Ajustes",
             _ => "Inicio",
         };
         TxtSubtituloSeccion.Text = seccion switch
         {
             "inicio" => "Retoma tu última partida o sincroniza cambios con Pokelocke Android",
-            "locke" => "Sincronización en tiempo real con la app móvil Pokelocke Android vía Firebase",
+            "biblioteca" => "Administra tus partidas, vincula salas de Pokelocke Android y aplica cambios al .sav",
+            "tracker" => "Seguimiento automático de rutas, capturas, evoluciones, medallas y cementerio",
             _ => "",
         };
+        if (seccion == "tracker")
+            _ = AbrirVistaTrackerAsync();
     }
 
-    private static readonly string[] OrdenSecciones = ["inicio", "biblioteca", "locke", "randomizador", "ajustes"];
+    private static readonly string[] OrdenSecciones = ["inicio", "biblioteca", "tracker", "randomizador", "ajustes"];
 
     private void MainWindow_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
@@ -3514,12 +3790,12 @@ private string? ResolverSavePath(RomEntry rom)
     {
         SonidosUi.PlayClick();
         MostrarSeccion(seccion);
-        foreach (var b in new[] { BtnNavInicio, BtnNavBiblioteca, BtnNavLocke, BtnNavRandomizar, BtnNavAjustes })
+        foreach (var b in new[] { BtnNavInicio, BtnNavBiblioteca, BtnNavTracker, BtnNavRandomizar, BtnNavAjustes })
             b.Tag = null;
         var botonActivo = seccion switch
         {
             "biblioteca" => BtnNavBiblioteca,
-            "locke" => BtnNavLocke,
+            "tracker" => BtnNavTracker,
             "randomizador" => BtnNavRandomizar,
             "ajustes" => BtnNavAjustes,
             _ => BtnNavInicio,
@@ -3549,7 +3825,7 @@ private string? ResolverSavePath(RomEntry rom)
         SonidosUi.PlayClick();
         MostrarSeccion("randomizador");
         BtnNavRandomizar.Tag = "activo";
-        foreach (var b in new[] { BtnNavInicio, BtnNavBiblioteca, BtnNavLocke, BtnNavAjustes }) b.Tag = null;
+        foreach (var b in new[] { BtnNavInicio, BtnNavBiblioteca, BtnNavTracker, BtnNavAjustes }) b.Tag = null;
         if (romPath != null) CtrlRandomizador.PonerRom(romPath);
     }
     private void BtnAnadirRom_Click(object sender, RoutedEventArgs e) => AnadirRomDesdeDialogo();
@@ -3574,7 +3850,7 @@ private string? ResolverSavePath(RomEntry rom)
 		Estado("ROM añadida a la biblioteca", "#4CAF50");
 	}
 
-	public void AnadirRomRandomizada(string rutaRom)
+	public void AnadirRomRandomizada(string rutaRom, bool esModoInfierno = false)
 	{
 		if (File.Exists(rutaRom))
 		{
@@ -3584,7 +3860,8 @@ private string? ResolverSavePath(RomEntry rom)
 				ConsoleName = ConsolaDetector.Detectar(rutaRom),
 				RomPath = rutaRom,
 				SavePath = (Path.GetDirectoryName(rutaRom) ?? ""),
-				LastPlayed = "Never"
+				LastPlayed = "",
+				EsModoInfierno = esModoInfierno
 			});
 		}
 	}
@@ -3634,7 +3911,7 @@ private string? ResolverSavePath(RomEntry rom)
 	{
 		SonidosUi.PlayClick();
 		BtnNavAjustes.Tag = "activo";
-		Button[] array = new Button[4] { BtnNavInicio, BtnNavBiblioteca, BtnNavLocke, BtnNavRandomizar };
+		Button[] array = new Button[4] { BtnNavInicio, BtnNavBiblioteca, BtnNavTracker, BtnNavRandomizar };
 		foreach (Button button in array)
 		{
 			button.Tag = null;
@@ -3684,6 +3961,9 @@ private string? ResolverSavePath(RomEntry rom)
 				}));
 			},
 			PedirObjetivo = (string titulo, List<ObjetivoPkm> objetivos) => ((DispatcherObject)this).Dispatcher.Invoke<UbicacionPkm>((Func<UbicacionPkm>)(() => DialogoObjetivo(titulo, objetivos))),
+			PedirObjetivoRival = (string titulo, List<ObjetivoRemoto> objetivos) => Dispatcher.Invoke(() => DialogoObjetivoRival(titulo, objetivos)),
+			PedirNaturaleza = (string titulo) => Dispatcher.Invoke(() => DialogoNaturaleza(titulo)),
+			PedirRival = (string titulo, IReadOnlyList<string> rivales) => Dispatcher.Invoke(() => DialogoTextoDeLista(titulo, "Rival:", rivales)),
 			PedirStat = (string titulo) => ((DispatcherObject)this).Dispatcher.Invoke<string>((Func<string>)(() => DialogoStat(titulo))),
 			PedirDosStats = (string titulo) => ((DispatcherObject)this).Dispatcher.Invoke<List<string>>((Func<List<string>>)(() => DialogoDosStats(titulo))),
 			PedirMovimiento = (string titulo, ushort maxMov) => ((DispatcherObject)this).Dispatcher.Invoke<ushort?>((Func<ushort?>)(() => DialogoMovimiento(titulo, maxMov))),
@@ -3694,6 +3974,7 @@ private string? ResolverSavePath(RomEntry rom)
 			PedirMote = (string titulo) => ((DispatcherObject)this).Dispatcher.Invoke<string>((Func<string>)(() => DialogoMote(titulo))),
 			PedirHabilidad = (string titulo, IReadOnlyList<(int Id, string Nombre)> opciones) => ((DispatcherObject)this).Dispatcher.Invoke<int?>((Func<int?>)(() => DialogoHabilidad(titulo, opciones))),
 			PedirRepartoEvs = (string titulo) => ((DispatcherObject)this).Dispatcher.Invoke<Dictionary<string, int>>((Func<Dictionary<string, int>>)(() => DialogoRepartoEvs(titulo))),
+			PedirAdicionEvs = (string titulo, int maxEvs, int[] actuales) => Dispatcher.Invoke(() => DialogoAdicionEvs(titulo, maxEvs, actuales)),
 			PedirNivel = (string titulo) => ((DispatcherObject)this).Dispatcher.Invoke<int?>((Func<int?>)(() => DialogoNivel(titulo))),
 			PedirPokemonAnil = (string titulo, IReadOnlyList<(string Etiqueta, Pokemon Mon)> lista) => ((DispatcherObject)this).Dispatcher.Invoke<int?>((Func<int?>)(() => DialogoPokemonAnil(titulo, lista))),
 			PedirStatAnil = (string titulo) => ((DispatcherObject)this).Dispatcher.Invoke<int?>((Func<int?>)(() => DialogoStatAnil(titulo))),
@@ -3719,7 +4000,7 @@ private string? ResolverSavePath(RomEntry rom)
     {
         SonidosUi.PlayClick();
         MostrarSeccion("biblioteca");
-        foreach (var b in new[] { BtnNavInicio, BtnNavLocke, BtnNavRandomizar, BtnNavAjustes })
+        foreach (var b in new[] { BtnNavInicio, BtnNavTracker, BtnNavRandomizar, BtnNavAjustes })
             b.Tag = null;
         BtnNavBiblioteca.Tag = "activo";
     }
@@ -3734,10 +4015,4 @@ private string? ResolverSavePath(RomEntry rom)
     private void BtnJugarReciente1_Click(object sender, RoutedEventArgs e) => BtnJugarReciente_Click(sender, e);
     private void BtnJugarReciente2_Click(object sender, RoutedEventArgs e) => BtnJugarReciente_Click(sender, e);
     private void BtnJugarReciente3_Click(object sender, RoutedEventArgs e) => BtnJugarReciente_Click(sender, e);
-
-    /// <summary>Limpia el registro de la página «Locke en vivo».</summary>
-    private void BtnLimpiarLogLocke_Click(object sender, RoutedEventArgs e)
-    {
-        TxtLogLocke.Document.Blocks.Clear();
-    }
 }

@@ -35,6 +35,19 @@ public static class EmuladorSwitchConfig
 {
     public const string ArgumentosPorDefecto = "\"{rom}\"";
 
+    public static string RutaActual { get; private set; } = "";
+    public static string ArgumentosActuales { get; private set; } = ArgumentosPorDefecto;
+    public static bool EstaConfigurado => Configurado(RutaActual);
+
+    public static void CargarSesion(string ruta, string argumentos)
+    {
+        RutaActual = NormalizarRuta(ruta);
+        ArgumentosActuales = NormalizarArgumentos(argumentos);
+    }
+
+    public static void GuardarRutaSesion(string ruta) => RutaActual = NormalizarRuta(ruta);
+    public static void GuardarArgumentosSesion(string argumentos) => ArgumentosActuales = NormalizarArgumentos(argumentos);
+
     /// <summary>¿La ruta apunta al propio launcher? (el original no permite elegirlo).</summary>
     public static bool EsElLauncher(string? ruta)
     {
@@ -79,6 +92,19 @@ public static class EmuladorSwitchConfig
 public static class Emulador3DSConfig
 {
     public const string ArgumentosPorDefecto = "\"{rom}\"";
+
+    public static string RutaActual { get; private set; } = "";
+    public static string ArgumentosActuales { get; private set; } = ArgumentosPorDefecto;
+    public static bool EstaConfigurado => Configurado(RutaActual);
+
+    public static void CargarSesion(string ruta, string argumentos)
+    {
+        RutaActual = NormalizarRuta(ruta);
+        ArgumentosActuales = NormalizarArgumentos(argumentos);
+    }
+
+    public static void GuardarRutaSesion(string ruta) => RutaActual = NormalizarRuta(ruta);
+    public static void GuardarArgumentosSesion(string argumentos) => ArgumentosActuales = NormalizarArgumentos(argumentos);
 
     /// <summary>¿La ruta apunta al propio launcher? (no permitir elegirlo).</summary>
     public static bool EsElLauncher(string? ruta) => EmuladorSwitchConfig.EsElLauncher(ruta);

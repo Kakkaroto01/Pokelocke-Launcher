@@ -238,7 +238,9 @@
             <Setter Property="Foreground" Value="{DynamicResource ColorTexto}"/>
             <Setter Property="FontFamily" Value="Consolas"/>
             <Setter Property="FontSize" Value="12.5"/>
-            <Setter Property="Padding" Value="12,9"/>
+            <Setter Property="Height" Value="38"/>
+            <Setter Property="Padding" Value="12,0"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
         </Style>
 
         <!-- Slider estilo Rediseño (pista roja/oscura + thumb circular blanco con borde rojo) -->
@@ -341,7 +343,7 @@
         </Border>
 
         <!-- ═══════════ Cuerpo con scroll ═══════════ -->
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled">
             <StackPanel Margin="0,0,0,16" MaxWidth="1120">
 
                 <!-- ══ Selección de ROM y Preset ══ -->
@@ -351,11 +353,12 @@
                     <StackPanel>
                         <Grid>
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="7*"/>
-                                <ColumnDefinition Width="5*"/>
+                                <ColumnDefinition Width="5.2*"/>
+                                <ColumnDefinition Width="3.8*"/>
+                                <ColumnDefinition Width="3*"/>
                             </Grid.ColumnDefinitions>
 
-                            <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                            <StackPanel Grid.Column="0" Margin="0,0,14,0">
                                 <TextBlock Text="Archivo de ROM base" FontSize="12.5" FontWeight="SemiBold"
                                            Foreground="{DynamicResource ColorTexto}" Margin="0,0,0,6"/>
                                 <DockPanel LastChildFill="True">
@@ -376,11 +379,45 @@
                                 </DockPanel>
                             </StackPanel>
 
-                            <StackPanel Grid.Column="1" VerticalAlignment="Bottom">
+                            <StackPanel Grid.Column="1" Margin="0,0,14,0" VerticalAlignment="Bottom">
                                 <TextBlock Text="Preset activo" FontSize="12.5" FontWeight="SemiBold"
                                            Foreground="{DynamicResource ColorTexto}" Margin="0,0,0,6"/>
                                 <ComboBox x:Name="CmbPresetVendor" Padding="12,9" FontSize="13" MinHeight="38"
                                           ToolTip="Presets del propio motor (vendor/SuperRandomizer/presets)"/>
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="2" VerticalAlignment="Bottom">
+                                <TextBlock Text="Dificultad" FontSize="12.5" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource ColorTexto}" Margin="0,0,0,6"/>
+                                <Border Background="{DynamicResource ColorPanelContainerLow}"
+                                        BorderBrush="{DynamicResource ColorBordeVariant}"
+                                        BorderThickness="1" CornerRadius="8" Padding="3" MinHeight="38"
+                                        ToolTip="Normal: configuración estándar. Infierno: modo difícil progresivo por tramos (BST, IVs, objetos, habilidades, 2 legendarios en Liga, Megas 100% y Liga Nv. 100) y oculta las opciones que se pisan.">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Button x:Name="BtnModoNormal" Grid.Column="0" Content="Normal"
+                                                MinHeight="30" FontSize="12.5" FontWeight="SemiBold"
+                                                Cursor="Hand" BorderThickness="0" Click="BtnModoNormal_Click">
+                                            <Button.Resources>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="CornerRadius" Value="6"/>
+                                                </Style>
+                                            </Button.Resources>
+                                        </Button>
+                                        <Button x:Name="BtnModoInfierno" Grid.Column="1" Content="🔥 Infierno"
+                                                MinHeight="30" FontSize="12.5" FontWeight="SemiBold"
+                                                Cursor="Hand" BorderThickness="0" Click="BtnModoInfierno_Click">
+                                            <Button.Resources>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="CornerRadius" Value="6"/>
+                                                </Style>
+                                            </Button.Resources>
+                                        </Button>
+                                    </Grid>
+                                </Border>
                             </StackPanel>
                         </Grid>
 
@@ -438,10 +475,10 @@
                 </Border>
 
                 <!-- ══ Pestañas de categorías (barra oscura con desplazamiento horizontal) ══ -->
-                <Border Background="{DynamicResource ColorPanelContainerLow}"
+                <Border x:Name="BorderTabsCategorias" Background="{DynamicResource ColorPanelContainerLow}"
                         BorderBrush="{DynamicResource ColorBordeVariant}" BorderThickness="1"
                         CornerRadius="10" Padding="6" Margin="0,0,0,18">
-                    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                    <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
                         <StackPanel Orientation="Horizontal">
                             <Button x:Name="BtnTabCaracteristicas" Content="Características" Tag="tab-caracteristicas"
                                     Style="{StaticResource TabRando}" Click="TabCategoria_Click"/>

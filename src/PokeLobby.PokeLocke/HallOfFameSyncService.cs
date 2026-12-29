@@ -86,7 +86,7 @@ public sealed class HallOfFameSyncService
                 "1º Dominante", "1º Kahuna", "1º Combate",
                 "2º Dominante", "3º Dominante", "4º Dominante", "2º Kahuna", "2º Combate",
                 "5º Dominante", "6º Dominante", "3º Kahuna", "3º Combate",
-                "7º Dominante", "4º Kahuna", "4º Combate",
+                "7º Dominante", "8º Dominante", "4º Kahuna", "4º Combate",
                 "Liga Pokémon", "Combate Final",
             ];
         }
@@ -306,6 +306,10 @@ public sealed class HallOfFameSyncService
             if (existentesPorHuella.TryGetValue(mon.Huella, out var previa))
             {
                 entryId = previa.Id;
+                var evoluciono = !string.Equals(previa.FormId, mon.FormId, StringComparison.Ordinal);
+                var cambioNivel = previa.Level != mon.Level;
+                var registrarVersion = evoluciono || cambioNivel || forzar;
+                var nextSeq = registrarVersion ? previa.Version + 1 : previa.Version;
                 var patch = new Dictionary<string, object?>
                 {
                     ["form_id"] = mon.FormId,
@@ -323,16 +327,14 @@ public sealed class HallOfFameSyncService
                     ["ivs"] = mon.Ivs,
                     ["evs"] = mon.Evs,
                     ["stage_label"] = etiqueta,
+                    ["version"] = nextSeq,
                     ["updated_at"] = ahora,
                 };
                 await firebase.ParchearJsonAsync($"hof/pokemon_entry/{uid}/{entryId}", patch, ct);
                 actualizados++;
 
-                var evoluciono = !string.Equals(previa.FormId, mon.FormId, StringComparison.Ordinal);
-                var cambioNivel = previa.Level != mon.Level;
-                if (evoluciono || cambioNivel || forzar)
+                if (registrarVersion)
                 {
-                    var nextSeq = previa.Version + 1;
                     await firebase.GuardarJsonAsync($"hof/entry_version/{uid}/{entryId}/{nextSeq}", new
                     {
                         id = $"{entryId}:{nextSeq}",

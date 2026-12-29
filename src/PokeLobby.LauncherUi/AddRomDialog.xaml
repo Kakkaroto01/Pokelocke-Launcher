@@ -21,7 +21,7 @@
                         Padding="22,8" Click="Anadir_Click"/>
             </StackPanel>
 
-            <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <ScrollViewer VerticalScrollBarVisibility="Hidden">
                 <StackPanel>
                     <TextBlock Text="Archivo de ROM" Style="{StaticResource EtiquetaCampo}"/>
                     <Grid>

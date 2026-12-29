@@ -13,26 +13,37 @@ namespace PokeLobby.LauncherUi;
 internal static class SpritesPokemon
 {
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(8) };
-    private static readonly Dictionary<int, BitmapImage?> Cache = [];
-    private static readonly Dictionary<int, Task<BitmapImage?>> EnCurso = [];
+    private static readonly Dictionary<(int Species, bool Shiny), BitmapImage?> Cache = [];
+    private static readonly Dictionary<(int Species, bool Shiny), Task<BitmapImage?>> EnCurso = [];
 
-    public static Task<BitmapImage?> ObtenerAsync(int species)
+    public static Task<BitmapImage?> ObtenerAsync(int species, bool shiny = false)
     {
-        if (Cache.TryGetValue(species, out var enCache)) return Task.FromResult(enCache);
-        if (EnCurso.TryGetValue(species, out var tarea)) return tarea;
+        var clave = (species, shiny);
+        if (Cache.TryGetValue(clave, out var enCache)) return Task.FromResult(enCache);
+        if (EnCurso.TryGetValue(clave, out var tarea)) return tarea;
 
-        var nueva = DescargarAsync(species);
-        EnCurso[species] = nueva;
+        var nueva = DescargarAsync(species, shiny);
+        EnCurso[clave] = nueva;
         return nueva;
     }
 
-    private static async Task<BitmapImage?> DescargarAsync(int species)
+    private static async Task<BitmapImage?> DescargarAsync(int species, bool shiny)
     {
         BitmapImage? resultado = null;
         try
         {
-            var url = $"https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/{species}.png";
-            var bytes = await Http.GetByteArrayAsync(url);
+            var url = shiny
+                ? $"https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/shiny/{species}.png"
+                : $"https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/{species}.png";
+            byte[] bytes;
+            try
+            {
+                bytes = await Http.GetByteArrayAsync(url);
+            }
+            catch when (shiny)
+            {
+                bytes = await Http.GetByteArrayAsync($"https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/{species}.png");
+            }
             using var ms = new System.IO.MemoryStream(bytes);
             var bmp = new BitmapImage();
             bmp.BeginInit();
@@ -46,8 +57,9 @@ internal static class SpritesPokemon
         {
             resultado = null;   // sin red o sprite ausente: hueco sin imagen
         }
-        Cache[species] = resultado;
-        EnCurso.Remove(species);
+        var clave = (species, shiny);
+        Cache[clave] = resultado;
+        EnCurso.Remove(clave);
         return resultado;
     }
 }

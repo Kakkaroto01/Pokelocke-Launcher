@@ -22,6 +22,7 @@ public sealed class RomEntry
     public bool GuardadoAutomatico { get; set; }
     public string? PkhexVariant { get; set; }
     public string CoverPath { get; set; } = "";
+    public bool EsModoInfierno { get; set; }
 }
 
 /// <summary>

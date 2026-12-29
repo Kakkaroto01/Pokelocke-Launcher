@@ -39,19 +39,88 @@
                         </StackPanel>
                     </StackPanel>
 
-                    <!-- Navegación principal -->
-                    <ScrollViewer DockPanel.Dock="Top" VerticalScrollBarVisibility="Auto" MaxHeight="420">
+                    <!-- Navegación principal (iconos vectoriales Lucide) -->
+                    <ScrollViewer DockPanel.Dock="Top" VerticalScrollBarVisibility="Hidden" MaxHeight="420">
                         <StackPanel>
-                            <Button x:Name="BtnNavInicio" Content="🏠   Inicio" Tag="activo"
-                                    Style="{StaticResource BotonNav}" Click="Nav_Click"/>
-                            <Button x:Name="BtnNavBiblioteca" Content="📚   Biblioteca"
-                                    Style="{StaticResource BotonNav}" Click="BtnNavBiblioteca_Click"/>
-                            <Button x:Name="BtnNavLocke" Content="🔒   Locke en vivo"
-                                    Style="{StaticResource BotonNav}" Click="Nav_Click"/>
-                            <Button x:Name="BtnNavRandomizar" Content="🎲   Randomizador"
-                                    Style="{StaticResource BotonNav}" Click="BtnNavRandomizar_Click"/>
-                            <Button x:Name="BtnNavAjustes" Content="⚙   Ajustes"
-                                    Style="{StaticResource BotonNav}" Click="BtnAjustes_Click"/>
+                            <Button x:Name="BtnNavInicio" Tag="activo"
+                                    Style="{StaticResource BotonNav}" Click="Nav_Click">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Viewbox Width="18" Height="18" Margin="0,0,12,0" VerticalAlignment="Center">
+                                        <Canvas Width="24" Height="24">
+                                            <Path Data="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6.5h-6V21H4a1 1 0 0 1-1-1z"
+                                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                                  StrokeThickness="1.9" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                        </Canvas>
+                                    </Viewbox>
+                                    <TextBlock Text="Inicio" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+
+                            <Button x:Name="BtnNavBiblioteca"
+                                    Style="{StaticResource BotonNav}" Click="BtnNavBiblioteca_Click">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Viewbox Width="18" Height="18" Margin="0,0,12,0" VerticalAlignment="Center">
+                                        <Canvas Width="24" Height="24">
+                                            <Path Data="M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z"
+                                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                                  StrokeThickness="1.9" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                        </Canvas>
+                                    </Viewbox>
+                                    <TextBlock Text="Biblioteca" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+
+                            <Button x:Name="BtnNavTracker"
+                                    Style="{StaticResource BotonNav}" Click="Nav_Click">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Viewbox Width="18" Height="18" Margin="0,0,12,0" VerticalAlignment="Center">
+                                        <Canvas Width="24" Height="24">
+                                            <Path Data="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M16.24 7.76l-2.12 6.36-6.36 2.12 2.12-6.36z"
+                                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                                  StrokeThickness="1.9" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                        </Canvas>
+                                    </Viewbox>
+                                    <TextBlock Text="Tracker" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+
+                            <Button x:Name="BtnNavRandomizar"
+                                    Style="{StaticResource BotonNav}" Click="BtnNavRandomizar_Click">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Viewbox Width="18" Height="18" Margin="0,0,12,0" VerticalAlignment="Center">
+                                        <Canvas Width="24" Height="24">
+                                            <Path Data="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"
+                                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                                  StrokeThickness="1.9" StrokeLineJoin="Round"/>
+                                            <Ellipse Canvas.Left="7.5" Canvas.Top="7.5" Width="2.5" Height="2.5"
+                                                     Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                            <Ellipse Canvas.Left="14" Canvas.Top="7.5" Width="2.5" Height="2.5"
+                                                     Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                            <Ellipse Canvas.Left="10.75" Canvas.Top="10.75" Width="2.5" Height="2.5"
+                                                     Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                            <Ellipse Canvas.Left="7.5" Canvas.Top="14" Width="2.5" Height="2.5"
+                                                     Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                            <Ellipse Canvas.Left="14" Canvas.Top="14" Width="2.5" Height="2.5"
+                                                     Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                        </Canvas>
+                                    </Viewbox>
+                                    <TextBlock Text="Randomizador" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+
+                            <Button x:Name="BtnNavAjustes"
+                                    Style="{StaticResource BotonNav}" Click="BtnAjustes_Click">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Viewbox Width="18" Height="18" Margin="0,0,12,0" VerticalAlignment="Center">
+                                        <Canvas Width="24" Height="24">
+                                            <Path Data="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"
+                                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                                  StrokeThickness="1.75" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                        </Canvas>
+                                    </Viewbox>
+                                    <TextBlock Text="Ajustes" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
                         </StackPanel>
                     </ScrollViewer>
 
@@ -59,9 +128,19 @@
                     <Rectangle DockPanel.Dock="Top" Height="1" Fill="{DynamicResource ColorBordeVariant}" Margin="0,12"/>
 
                     <!-- Añadir ROM -->
-                    <Button DockPanel.Dock="Top" x:Name="BtnAnadirRom" Content="➕  Añadir ROM"
-                            Style="{StaticResource BotonAcento}" Padding="12,8"
-                            Click="BtnAnadirRom_Click" Margin="0,0,0,0"/>
+                    <Button DockPanel.Dock="Top" x:Name="BtnAnadirRom"
+                            Style="{StaticResource BotonAcento}" Padding="12,9"
+                            Click="BtnAnadirRom_Click" Margin="0,0,0,0">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center">
+                            <Viewbox Width="16" Height="16" Margin="0,0,8,0" VerticalAlignment="Center">
+                                <Canvas Width="24" Height="24">
+                                    <Path Data="M12 5v14 M5 12h14"
+                                          Stroke="White" StrokeThickness="2.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                </Canvas>
+                            </Viewbox>
+                            <TextBlock Text="Añadir ROM" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
 
                     <!-- Panel de cuenta Firebase (esquina inferior izquierda del todo) -->
                     <Border DockPanel.Dock="Bottom" Background="{DynamicResource ColorPanelContainerLow}"
@@ -113,51 +192,128 @@
                 <Border Padding="16,0,16,16">
                     <Grid>
                         <!-- ─── PÁGINA: INICIO ─── -->
-                        <ScrollViewer x:Name="PanelInicio" VerticalScrollBarVisibility="Auto"
+                        <ScrollViewer x:Name="PanelInicio" VerticalScrollBarVisibility="Hidden"
                                       Padding="0,0,0,0" Visibility="Visible">
                             <StackPanel Margin="0,12,0,0">
 
-                                                                <!-- Hero: Última partida — 2/3 texto y acciones, 1/3 portada a todo el alto -->
+                                <!-- Hero: Última partida — 2/3 texto distribuido y acciones, 1/3 portada entera sin recorte -->
                                 <Border Style="{StaticResource Tarjeta}" Margin="0,0,0,16"
-                                        CornerRadius="12" BorderThickness="1">
+                                        CornerRadius="12" BorderThickness="1" Padding="0" Height="280" ClipToBounds="True">
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="2*"/>
                                             <ColumnDefinition Width="1*"/>
                                         </Grid.ColumnDefinitions>
 
-                                        <!-- Izquierda (2/3): meta + título + descripción + botones -->
-                                        <StackPanel Grid.Column="0" Margin="24" VerticalAlignment="Center">
+                                        <!-- Izquierda (2/3): 4 zonas con espacio equilibrado arriba y abajo de los contadores -->
+                                        <Grid Grid.Column="0" Margin="28,26,20,26">
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto"/>
+                                                <RowDefinition Height="Auto"/>
+                                                <RowDefinition Height="*"/>
+                                                <RowDefinition Height="Auto"/>
+                                            </Grid.RowDefinitions>
 
-                                            <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
-                                                <TextBlock Text="ÚLTIMA PARTIDA" FontSize="10.5"
-                                                           FontWeight="SemiBold" Foreground="{DynamicResource AcentoBrush}"/>
-                                                <TextBlock x:Name="TxtHeroConsola" Text="DS" FontSize="10.5"
-                                                           Foreground="{DynamicResource ColorTextoSuave}"
-                                                           Margin="8,0,4,0" VerticalAlignment="Center"/>
-                                                <TextBlock x:Name="TxtHeroFecha" Text="2026-11-24 23:20" FontSize="10.5"
-                                                           Foreground="{DynamicResource ColorTextoSuave}"
+                                            <!-- Zona 1: Meta -->
+                                            <StackPanel Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Top" Margin="0,0,0,18">
+                                                <TextBlock Text="ÚLTIMA PARTIDA" FontSize="11"
+                                                           FontWeight="SemiBold" Foreground="{DynamicResource AcentoBrush}"
                                                            VerticalAlignment="Center"/>
+                                                <Border Background="{DynamicResource ColorPanelContainerHigh}"
+                                                        BorderBrush="{DynamicResource ColorBordeVariant}"
+                                                        BorderThickness="1" CornerRadius="5"
+                                                        Padding="8,2" Margin="10,0,0,0" VerticalAlignment="Center">
+                                                    <TextBlock x:Name="TxtHeroConsola" Text="DS" FontSize="10.5"
+                                                               FontWeight="SemiBold" Foreground="{DynamicResource ColorTexto}"/>
+                                                </Border>
+                                                <TextBlock x:Name="TxtHeroFecha" Text="2026-11-24 23:20" FontSize="11"
+                                                           Foreground="{DynamicResource ColorTextoSuave}"
+                                                           Margin="10,0,0,0" VerticalAlignment="Center"/>
                                             </StackPanel>
 
-                                            <TextBlock x:Name="TxtHeroTitulo" Text="Pokémon HeartGold"
-                                                       FontSize="24" FontWeight="SemiBold"
-                                                       Foreground="{DynamicResource ColorTexto}"
-                                                       Margin="0,0,0,4" TextWrapping="Wrap"/>
-                                            <TextBlock x:Name="TxtHeroArchivo" Text="Pokemon HeartGold_randomized_20261117-004448.nds"
-                                                       FontSize="11" Foreground="{DynamicResource ColorTextoSuave}"
-                                                       Margin="0,0,0,16" TextWrapping="Wrap"/>
+                                            <!-- Zona 2: Título + archivo -->
+                                            <StackPanel Grid.Row="1" VerticalAlignment="Top">
+                                                <TextBlock x:Name="TxtHeroTitulo" Text="Pokémon HeartGold"
+                                                           FontSize="30" FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource ColorTexto}"
+                                                           Margin="0,0,0,6" TextWrapping="NoWrap"
+                                                           TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock x:Name="TxtHeroArchivo" Text="Pokemon HeartGold_randomized_20261117-004448.nds"
+                                                           FontSize="12" Foreground="{DynamicResource ColorTextoSuave}"
+                                                           TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                                            </StackPanel>
 
-                                            <TextBlock x:Name="TxtHeroDescripcion"
-                                                       Text="Al iniciar se aplicarán automáticamente los objetos y cartas pendientes de tu sala en Pokelocke sobre el archivo de guardado."
-                                                       FontSize="12" TextWrapping="Wrap"
-                                                       Foreground="{DynamicResource ColorTextoSuave}"
-                                                       Margin="0,0,0,20"/>
+                                            <!-- Zona 3: Resumen Tracker centrado entre el título y los botones -->
+                                            <StackPanel x:Name="PanelHeroTrackerResumen" Grid.Row="2" Orientation="Horizontal"
+                                                        Visibility="Collapsed" VerticalAlignment="Center">
+                                                <!-- Medallas -->
+                                                <Border Background="{DynamicResource ColorPanelContainerLow}"
+                                                        BorderBrush="{DynamicResource ColorBordeVariant}"
+                                                        BorderThickness="1" CornerRadius="9"
+                                                        Padding="14,8" Margin="0,0,10,0">
+                                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                        <Viewbox Width="16" Height="16" Margin="0,0,8,0" VerticalAlignment="Center">
+                                                            <Canvas Width="24" Height="24">
+                                                                <Path Data="M12 15a6 6 0 1 0 0-12 6 6 0 0 0 0 12z M8.21 13.89L7 22l5-3 5 3-1.21-8.12"
+                                                                      Stroke="#F5B73B" StrokeThickness="2" StrokeLineJoin="Round"
+                                                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                                            </Canvas>
+                                                        </Viewbox>
+                                                        <TextBlock x:Name="TxtHeroMedallas" Text="0 medallas"
+                                                                   FontSize="12.5" FontWeight="SemiBold"
+                                                                   Foreground="{DynamicResource ColorTexto}" VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                </Border>
 
-                                            <StackPanel Orientation="Horizontal">
-                                                <Button x:Name="BtnJugarUltima" Content="▶  Continuar partida"
-                                                        Padding="18,10" FontSize="13" FontWeight="SemiBold"
-                                                        Click="BtnJugarUltima_Click" Margin="0,0,10,0"
+                                                <!-- Vivos -->
+                                                <Border Background="{DynamicResource ColorPanelContainerLow}"
+                                                        BorderBrush="{DynamicResource ColorBordeVariant}"
+                                                        BorderThickness="1" CornerRadius="9"
+                                                        Padding="14,8" Margin="0,0,10,0">
+                                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                        <Viewbox Width="16" Height="16" Margin="0,0,8,0" VerticalAlignment="Center">
+                                                            <Canvas Width="24" Height="24">
+                                                                <Path Data="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7z"
+                                                                      Stroke="#4AE176" StrokeThickness="2" StrokeLineJoin="Round"
+                                                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                                                <Path Data="M3.22 12H9.5l1.2-2.2 2.2 4.4 1.3-2.2h6.5"
+                                                                      Stroke="#4AE176" StrokeThickness="1.8" StrokeLineJoin="Round"
+                                                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                                            </Canvas>
+                                                        </Viewbox>
+                                                        <TextBlock x:Name="TxtHeroVivos" Text="0 vivos"
+                                                                   FontSize="12.5" FontWeight="SemiBold"
+                                                                   Foreground="{DynamicResource ColorTexto}" VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                </Border>
+
+                                                <!-- Bajas -->
+                                                <Border Background="{DynamicResource ColorPanelContainerLow}"
+                                                        BorderBrush="{DynamicResource ColorBordeVariant}"
+                                                        BorderThickness="1" CornerRadius="9"
+                                                        Padding="14,8">
+                                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                        <Viewbox Width="16" Height="16" Margin="0,0,8,0" VerticalAlignment="Center">
+                                                            <Canvas Width="24" Height="24">
+                                                                <Path Data="M12 2a8 8 0 0 0-8 8c0 2.8 1.5 5.2 3.7 6.6L8 20a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1l.3-3.4A8 8 0 0 0 20 10a8 8 0 0 0-8-8z M10 21v-2 M14 21v-2"
+                                                                      Stroke="#FF6B6B" StrokeThickness="2" StrokeLineJoin="Round"
+                                                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                                                <Ellipse Canvas.Left="7.8" Canvas.Top="9.6" Width="2.8" Height="2.8" Fill="#FF6B6B"/>
+                                                                <Ellipse Canvas.Left="13.4" Canvas.Top="9.6" Width="2.8" Height="2.8" Fill="#FF6B6B"/>
+                                                            </Canvas>
+                                                        </Viewbox>
+                                                        <TextBlock x:Name="TxtHeroBajas" Text="0 bajas"
+                                                                   FontSize="12.5" FontWeight="SemiBold"
+                                                                   Foreground="{DynamicResource ColorTexto}" VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                </Border>
+                                            </StackPanel>
+
+                                            <!-- Zona 4: Botones abajo -->
+                                            <StackPanel Grid.Row="3" Orientation="Horizontal" VerticalAlignment="Bottom">
+                                                <Button x:Name="BtnJugarUltima"
+                                                        Padding="22,12" FontSize="13.5" FontWeight="SemiBold"
+                                                        Click="BtnJugarUltima_Click" Margin="0,0,12,0"
                                                         HorizontalAlignment="Left" Cursor="Hand">
                                                     <Button.Style>
                                                         <Style TargetType="Button">
@@ -187,20 +343,48 @@
                                                             </Setter>
                                                         </Style>
                                                     </Button.Style>
+                                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                        <Viewbox Width="15" Height="15" Margin="0,0,8,0" VerticalAlignment="Center">
+                                                            <Canvas Width="24" Height="24">
+                                                                <Path Data="M6 4l14 8-14 8z" Fill="White" Stroke="White"
+                                                                      StrokeThickness="1.5" StrokeLineJoin="Round"/>
+                                                            </Canvas>
+                                                        </Viewbox>
+                                                        <TextBlock Text="Continuar partida" Foreground="White" VerticalAlignment="Center"/>
+                                                    </StackPanel>
                                                 </Button>
-                                                <Button x:Name="BtnAplicarCambiosSav" Content="🔄  Aplicar cambios al .sav"
-                                                        Style="{StaticResource BotonAplicarCambios}" Padding="14,10"
-                                                        FontSize="12" Margin="0"
-                                                        Click="BtnAplicarCambiosSav_Click"/>
+                                                <Button x:Name="BtnAplicarCambiosSav"
+                                                        Style="{StaticResource BotonAplicarCambios}" Padding="16,12"
+                                                        FontSize="12.5" Margin="0"
+                                                        Click="BtnAplicarCambiosSav_Click">
+                                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                        <Viewbox Width="15" Height="15" Margin="0,0,8,0" VerticalAlignment="Center">
+                                                            <Canvas Width="24" Height="24">
+                                                                <Path Data="M21 12a9 9 0 1 1-2.64-6.36L21 8 M21 3v5h-5"
+                                                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                                                      StrokeThickness="2" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                                            </Canvas>
+                                                        </Viewbox>
+                                                        <TextBlock x:Name="TxtAplicarCambiosSav" Text="Aplicar cambios al .sav" VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                </Button>
                                             </StackPanel>
-                                        </StackPanel>
+                                        </Grid>
 
-                                        <!-- Derecha (1/3): portada a todo el ancho del tercio -->
-                                        <Border Grid.Column="1" Margin="0,0,0,0"
-                                                BorderBrush="{DynamicResource ColorBordeVariant}" BorderThickness="1"
-                                                CornerRadius="0,12,12,0">
-                                            <Image x:Name="ImgPortadaHero" Stretch="UniformToFill"
-                                                   Margin="0"/>
+                                        <!-- Derecha (1/3): portada limpia sin imagen duplicada detrás -->
+                                        <Border Grid.Column="1" Margin="0" Padding="0"
+                                                CornerRadius="0,11,11,0" Background="Transparent" ClipToBounds="True">
+                                            <Border.OpacityMask>
+                                                <VisualBrush>
+                                                    <VisualBrush.Visual>
+                                                        <Border Background="Black" CornerRadius="0,11,11,0"
+                                                                Width="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=Border}}"
+                                                                Height="{Binding ActualHeight, RelativeSource={RelativeSource AncestorType=Border}}"/>
+                                                    </VisualBrush.Visual>
+                                                </VisualBrush>
+                                            </Border.OpacityMask>
+                                            <Image x:Name="ImgPortadaHero" Stretch="Uniform"
+                                                   HorizontalAlignment="Right" VerticalAlignment="Stretch" Margin="0"/>
                                         </Border>
                                     </Grid>
                                 </Border>                                                                <!-- Split: Biblioteca reciente (2/3) + Locke en vivo (1/3) -->
@@ -258,131 +442,193 @@
                                                        FontSize="10" Foreground="{DynamicResource ColorTextoSuave}"
                                                        Margin="0,0,0,14"/>
 
-                                            <!-- Fila 1 -->
-                                            <Border x:Name="FilaReciente1" Visibility="Collapsed"
-                                                    Background="{DynamicResource ColorPanelContainer}"
-                                                    BorderBrush="{DynamicResource ColorBordeVariant}" BorderThickness="1"
-                                                    CornerRadius="10" Padding="14" Margin="0,0,0,10">
-                                                <Grid>
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="Auto"/>
-                                                        <ColumnDefinition Width="*"/>
-                                                        <ColumnDefinition Width="Auto"/>
-                                                    </Grid.ColumnDefinitions>
+                                            <!-- Tarjetas verticales (3 columnas alineadas) -->
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="12"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="12"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
 
-                                                    <Border x:Name="ImgBorderReciente1" Width="44" Height="44" CornerRadius="8"
-                                                            Background="#0B0F17" Margin="0,0,10,0">
-                                                        <Image x:Name="ImgCoverReciente1" Stretch="UniformToFill"
-                                                               Margin="2"/>
-                                                    </Border>
+                                                <!-- Tarjeta 1 -->
+                                                <Border x:Name="FilaReciente1" Grid.Column="0" Visibility="Collapsed"
+                                                        Background="{DynamicResource ColorPanelContainerLow}"
+                                                        BorderBrush="{DynamicResource ColorBordeVariant}" BorderThickness="1"
+                                                        CornerRadius="10" ClipToBounds="True">
+                                                    <Grid>
+                                                        <Grid.RowDefinitions>
+                                                            <RowDefinition Height="158"/>
+                                                            <RowDefinition Height="Auto"/>
+                                                        </Grid.RowDefinitions>
 
-                                                    <StackPanel Grid.Column="1" Margin="0,0,10,0">
-                                                        <TextBlock x:Name="TxtReciente1Nombre" Text=""
-                                                                   FontSize="13" FontWeight="SemiBold"
-                                                                   Foreground="{DynamicResource ColorTexto}"/>
-                                                        <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                                                            <Border Width="7" Height="7" CornerRadius="4"
-                                                                    Background="#0B0F17" Margin="0,2,6,0"/>
+                                                        <Border Grid.Row="0" CornerRadius="9,9,0,0" Background="#0B0F17" ClipToBounds="True">
+                                                            <Grid>
+                                                                <Border CornerRadius="9,9,0,0">
+                                                                    <Border.Background>
+                                                                        <ImageBrush x:Name="ImgCoverReciente1Brush" Stretch="UniformToFill" AlignmentX="Center" AlignmentY="Center"/>
+                                                                    </Border.Background>
+                                                                </Border>
+                                                                <Rectangle VerticalAlignment="Bottom" Height="44">
+                                                                    <Rectangle.Fill>
+                                                                        <LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1">
+                                                                            <GradientStop Color="#00171B26" Offset="0"/>
+                                                                            <GradientStop Color="#DD171B26" Offset="1"/>
+                                                                        </LinearGradientBrush>
+                                                                    </Rectangle.Fill>
+                                                                </Rectangle>
+                                                                <Border HorizontalAlignment="Left" VerticalAlignment="Top"
+                                                                        Margin="8,8,0,0" Padding="7,2" CornerRadius="5"
+                                                                        Background="#CC0A0E19" BorderBrush="#44FFFFFF" BorderThickness="1">
+                                                                    <TextBlock x:Name="TxtReciente1Consola" Text="" FontSize="9.5"
+                                                                               FontWeight="Bold" Foreground="#FFFFFF"/>
+                                                                </Border>
+                                                            </Grid>
+                                                        </Border>
+
+                                                        <StackPanel Grid.Row="1" Margin="11,9,11,10">
+                                                            <TextBlock x:Name="TxtReciente1Nombre" Text=""
+                                                                       FontSize="12" FontWeight="SemiBold"
+                                                                       Foreground="{DynamicResource ColorTexto}"
+                                                                       TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
                                                             <TextBlock x:Name="TxtReciente1Info" Text=""
-                                                                       FontSize="10"
-                                                                       Foreground="{DynamicResource ColorTextoSuave}"/>
+                                                                       FontSize="10.5" Margin="0,2,0,0"
+                                                                       Foreground="{DynamicResource ColorTextoSuave}"
+                                                                       TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                                                            <Grid Margin="0,10,0,0">
+                                                                <TextBlock x:Name="TxtReciente1Fecha" Text="" FontSize="10"
+                                                                           Foreground="{DynamicResource ColorTextoSuave}"
+                                                                           VerticalAlignment="Center" HorizontalAlignment="Left"/>
+                                                                <Button x:Name="BtnJugarReciente1" Content="▶" FontSize="9.5"
+                                                                        Width="24" Height="24" Padding="0" HorizontalAlignment="Right"
+                                                                        Cursor="Hand" Click="BtnJugarReciente1_Click"
+                                                                        Background="{DynamicResource ColorPanelContainerHigh}"
+                                                                        BorderBrush="{DynamicResource ColorBordeVariant}"
+                                                                        BorderThickness="1" Foreground="{DynamicResource ColorTexto}"/>
+                                                            </Grid>
                                                         </StackPanel>
-                                                    </StackPanel>
+                                                    </Grid>
+                                                </Border>
 
-                                                    <StackPanel Grid.Column="2" HorizontalAlignment="Right" Orientation="Horizontal">
-                                                        <TextBlock x:Name="TxtReciente1Fecha" Text="" FontSize="10"
-                                                                   Foreground="{DynamicResource ColorTextoSuave}"
-                                                                   Margin="0,0,8,0" VerticalAlignment="Center"/>
-                                                        <Button x:Name="BtnJugarReciente1" Content="▶" FontSize="10"
-                                                                Style="{StaticResource BotonNav}" Padding="6,2"
-                                                                Margin="0,-4,0,0" Click="BtnJugarReciente1_Click"/>
-                                                    </StackPanel>
-                                                </Grid>
-                                            </Border>
+                                                <!-- Tarjeta 2 -->
+                                                <Border x:Name="FilaReciente2" Grid.Column="2" Visibility="Collapsed"
+                                                        Background="{DynamicResource ColorPanelContainerLow}"
+                                                        BorderBrush="{DynamicResource ColorBordeVariant}" BorderThickness="1"
+                                                        CornerRadius="10" ClipToBounds="True">
+                                                    <Grid>
+                                                        <Grid.RowDefinitions>
+                                                            <RowDefinition Height="158"/>
+                                                            <RowDefinition Height="Auto"/>
+                                                        </Grid.RowDefinitions>
 
-                                            <!-- Fila 2 -->
-                                            <Border x:Name="FilaReciente2" Visibility="Collapsed"
-                                                    Background="{DynamicResource ColorPanelContainer}"
-                                                    BorderBrush="{DynamicResource ColorBordeVariant}" BorderThickness="1"
-                                                    CornerRadius="10" Padding="14" Margin="0,0,0,10">
-                                                <Grid>
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="Auto"/>
-                                                        <ColumnDefinition Width="*"/>
-                                                        <ColumnDefinition Width="Auto"/>
-                                                    </Grid.ColumnDefinitions>
+                                                        <Border Grid.Row="0" CornerRadius="9,9,0,0" Background="#0B0F17" ClipToBounds="True">
+                                                            <Grid>
+                                                                <Border CornerRadius="9,9,0,0">
+                                                                    <Border.Background>
+                                                                        <ImageBrush x:Name="ImgCoverReciente2Brush" Stretch="UniformToFill" AlignmentX="Center" AlignmentY="Center"/>
+                                                                    </Border.Background>
+                                                                </Border>
+                                                                <Rectangle VerticalAlignment="Bottom" Height="44">
+                                                                    <Rectangle.Fill>
+                                                                        <LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1">
+                                                                            <GradientStop Color="#00171B26" Offset="0"/>
+                                                                            <GradientStop Color="#DD171B26" Offset="1"/>
+                                                                        </LinearGradientBrush>
+                                                                    </Rectangle.Fill>
+                                                                </Rectangle>
+                                                                <Border HorizontalAlignment="Left" VerticalAlignment="Top"
+                                                                        Margin="8,8,0,0" Padding="7,2" CornerRadius="5"
+                                                                        Background="#CC0A0E19" BorderBrush="#44FFFFFF" BorderThickness="1">
+                                                                    <TextBlock x:Name="TxtReciente2Consola" Text="" FontSize="9.5"
+                                                                               FontWeight="Bold" Foreground="#FFFFFF"/>
+                                                                </Border>
+                                                            </Grid>
+                                                        </Border>
 
-                                                    <Border x:Name="ImgBorderReciente2" Width="44" Height="44" CornerRadius="8"
-                                                            Background="#0B0F17" Margin="0,0,10,0">
-                                                        <Image x:Name="ImgCoverReciente2" Stretch="UniformToFill"
-                                                               Margin="2"/>
-                                                    </Border>
-
-                                                    <StackPanel Grid.Column="1" Margin="0,0,10,0">
-                                                        <TextBlock x:Name="TxtReciente2Nombre" Text=""
-                                                                   FontSize="13" FontWeight="SemiBold"
-                                                                   Foreground="{DynamicResource ColorTexto}"/>
-                                                        <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                                                            <Border Width="7" Height="7" CornerRadius="4"
-                                                                    Background="#0B0F17" Margin="0,2,6,0"/>
+                                                        <StackPanel Grid.Row="1" Margin="11,9,11,10">
+                                                            <TextBlock x:Name="TxtReciente2Nombre" Text=""
+                                                                       FontSize="12" FontWeight="SemiBold"
+                                                                       Foreground="{DynamicResource ColorTexto}"
+                                                                       TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
                                                             <TextBlock x:Name="TxtReciente2Info" Text=""
-                                                                       FontSize="10"
-                                                                       Foreground="{DynamicResource ColorTextoSuave}"/>
+                                                                       FontSize="10.5" Margin="0,2,0,0"
+                                                                       Foreground="{DynamicResource ColorTextoSuave}"
+                                                                       TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                                                            <Grid Margin="0,10,0,0">
+                                                                <TextBlock x:Name="TxtReciente2Fecha" Text="" FontSize="10"
+                                                                           Foreground="{DynamicResource ColorTextoSuave}"
+                                                                           VerticalAlignment="Center" HorizontalAlignment="Left"/>
+                                                                <Button x:Name="BtnJugarReciente2" Content="▶" FontSize="9.5"
+                                                                        Width="24" Height="24" Padding="0" HorizontalAlignment="Right"
+                                                                        Cursor="Hand" Click="BtnJugarReciente2_Click"
+                                                                        Background="{DynamicResource ColorPanelContainerHigh}"
+                                                                        BorderBrush="{DynamicResource ColorBordeVariant}"
+                                                                        BorderThickness="1" Foreground="{DynamicResource ColorTexto}"/>
+                                                            </Grid>
                                                         </StackPanel>
-                                                    </StackPanel>
+                                                    </Grid>
+                                                </Border>
 
-                                                    <StackPanel Grid.Column="2" HorizontalAlignment="Right" Orientation="Horizontal">
-                                                        <TextBlock x:Name="TxtReciente2Fecha" Text="" FontSize="10"
-                                                                   Foreground="{DynamicResource ColorTextoSuave}"
-                                                                   Margin="0,0,8,0" VerticalAlignment="Center"/>
-                                                        <Button x:Name="BtnJugarReciente2" Content="▶" FontSize="10"
-                                                                Style="{StaticResource BotonNav}" Padding="6,2"
-                                                                Margin="0,-4,0,0" Click="BtnJugarReciente2_Click"/>
-                                                    </StackPanel>
-                                                </Grid>
-                                            </Border>
+                                                <!-- Tarjeta 3 -->
+                                                <Border x:Name="FilaReciente3" Grid.Column="4" Visibility="Collapsed"
+                                                        Background="{DynamicResource ColorPanelContainerLow}"
+                                                        BorderBrush="{DynamicResource ColorBordeVariant}" BorderThickness="1"
+                                                        CornerRadius="10" ClipToBounds="True">
+                                                    <Grid>
+                                                        <Grid.RowDefinitions>
+                                                            <RowDefinition Height="158"/>
+                                                            <RowDefinition Height="Auto"/>
+                                                        </Grid.RowDefinitions>
 
-                                            <!-- Fila 3 -->
-                                            <Border x:Name="FilaReciente3" Visibility="Collapsed"
-                                                    Background="{DynamicResource ColorPanelContainer}"
-                                                    BorderBrush="{DynamicResource ColorBordeVariant}" BorderThickness="1"
-                                                    CornerRadius="10" Padding="14" Margin="0,0,0,0">
-                                                <Grid>
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="Auto"/>
-                                                        <ColumnDefinition Width="*"/>
-                                                        <ColumnDefinition Width="Auto"/>
-                                                    </Grid.ColumnDefinitions>
+                                                        <Border Grid.Row="0" CornerRadius="9,9,0,0" Background="#0B0F17" ClipToBounds="True">
+                                                            <Grid>
+                                                                <Border CornerRadius="9,9,0,0">
+                                                                    <Border.Background>
+                                                                        <ImageBrush x:Name="ImgCoverReciente3Brush" Stretch="UniformToFill" AlignmentX="Center" AlignmentY="Center"/>
+                                                                    </Border.Background>
+                                                                </Border>
+                                                                <Rectangle VerticalAlignment="Bottom" Height="44">
+                                                                    <Rectangle.Fill>
+                                                                        <LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1">
+                                                                            <GradientStop Color="#00171B26" Offset="0"/>
+                                                                            <GradientStop Color="#DD171B26" Offset="1"/>
+                                                                        </LinearGradientBrush>
+                                                                    </Rectangle.Fill>
+                                                                </Rectangle>
+                                                                <Border HorizontalAlignment="Left" VerticalAlignment="Top"
+                                                                        Margin="8,8,0,0" Padding="7,2" CornerRadius="5"
+                                                                        Background="#CC0A0E19" BorderBrush="#44FFFFFF" BorderThickness="1">
+                                                                    <TextBlock x:Name="TxtReciente3Consola" Text="" FontSize="9.5"
+                                                                               FontWeight="Bold" Foreground="#FFFFFF"/>
+                                                                </Border>
+                                                            </Grid>
+                                                        </Border>
 
-                                                    <Border x:Name="ImgBorderReciente3" Width="44" Height="44" CornerRadius="8"
-                                                            Background="#0B0F17" Margin="0,0,10,0">
-                                                        <Image x:Name="ImgCoverReciente3" Stretch="UniformToFill"
-                                                               Margin="2"/>
-                                                    </Border>
-
-                                                    <StackPanel Grid.Column="1" Margin="0,0,10,0">
-                                                        <TextBlock x:Name="TxtReciente3Nombre" Text=""
-                                                                   FontSize="13" FontWeight="SemiBold"
-                                                                   Foreground="{DynamicResource ColorTexto}"/>
-                                                        <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                                                            <Border Width="7" Height="7" CornerRadius="4"
-                                                                    Background="#0B0F17" Margin="0,2,6,0"/>
+                                                        <StackPanel Grid.Row="1" Margin="11,9,11,10">
+                                                            <TextBlock x:Name="TxtReciente3Nombre" Text=""
+                                                                       FontSize="12" FontWeight="SemiBold"
+                                                                       Foreground="{DynamicResource ColorTexto}"
+                                                                       TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
                                                             <TextBlock x:Name="TxtReciente3Info" Text=""
-                                                                       FontSize="10"
-                                                                       Foreground="{DynamicResource ColorTextoSuave}"/>
+                                                                       FontSize="10.5" Margin="0,2,0,0"
+                                                                       Foreground="{DynamicResource ColorTextoSuave}"
+                                                                       TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                                                            <Grid Margin="0,10,0,0">
+                                                                <TextBlock x:Name="TxtReciente3Fecha" Text="" FontSize="10"
+                                                                           Foreground="{DynamicResource ColorTextoSuave}"
+                                                                           VerticalAlignment="Center" HorizontalAlignment="Left"/>
+                                                                <Button x:Name="BtnJugarReciente3" Content="▶" FontSize="9.5"
+                                                                        Width="24" Height="24" Padding="0" HorizontalAlignment="Right"
+                                                                        Cursor="Hand" Click="BtnJugarReciente3_Click"
+                                                                        Background="{DynamicResource ColorPanelContainerHigh}"
+                                                                        BorderBrush="{DynamicResource ColorBordeVariant}"
+                                                                        BorderThickness="1" Foreground="{DynamicResource ColorTexto}"/>
+                                                            </Grid>
                                                         </StackPanel>
-                                                    </StackPanel>
-
-                                                    <StackPanel Grid.Column="2" HorizontalAlignment="Right" Orientation="Horizontal">
-                                                        <TextBlock x:Name="TxtReciente3Fecha" Text="" FontSize="10"
-                                                                   Foreground="{DynamicResource ColorTextoSuave}"
-                                                                   Margin="0,0,8,0" VerticalAlignment="Center"/>
-                                                        <Button x:Name="BtnJugarReciente3" Content="▶" FontSize="10"
-                                                                Style="{StaticResource BotonNav}" Padding="6,2"
-                                                                Margin="0,-4,0,0" Click="BtnJugarReciente3_Click"/>
-                                                    </StackPanel>
-                                                </Grid>
-                                            </Border>
+                                                    </Grid>
+                                                </Border>
+                                            </Grid>
 
                                             <TextBlock x:Name="TxtBibliotecaVacia" Text="No hay ROMs registradas aún. Añade una con «Añadir ROM»."
                                                        FontSize="11" Foreground="{DynamicResource ColorTextoSuave}"
@@ -465,7 +711,7 @@
                                                     <TextBlock Text="No hay locke conectado"
                                                                FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource ColorTexto}"
                                                                TextWrapping="Wrap" Margin="0,0,0,4"/>
-                                                    <TextBlock Text="Inicia sesión y conecta un locke en «Locke en vivo»."
+                                                    <TextBlock Text="Inicia sesión y vincula un locke desde «Biblioteca»."
                                                                FontSize="11" Foreground="{DynamicResource ColorTextoSuave}"
                                                                TextWrapping="Wrap"/>
                                                 </StackPanel>
@@ -473,436 +719,55 @@
 
                                             <StackPanel>
                                                 <Button x:Name="BtnPublicarEquipoInicio"
-                                                        Content="📤  Publicar equipo"
                                                         HorizontalAlignment="Stretch"
                                                         Background="{DynamicResource ColorPanelContainerHigh}"
                                                         BorderBrush="{DynamicResource ColorBordeVariant}"
                                                         BorderThickness="1"
-                                                        Padding="12,9" FontSize="12"
+                                                        Padding="12,10" FontSize="12"
                                                         Click="BtnPublicarEquipo_Click"
-                                                        Margin="0,0,0,8"/>
+                                                        Margin="0,0,0,8">
+                                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                        <Viewbox Width="15" Height="15" Margin="0,0,8,0" VerticalAlignment="Center">
+                                                            <Canvas Width="24" Height="24">
+                                                                <Path Data="M4 14.9A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.24 M12 12v9 M8 16l4-4 4 4"
+                                                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                                                      StrokeThickness="1.9" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                                            </Canvas>
+                                                        </Viewbox>
+                                                        <TextBlock Text="Publicar equipo" VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                </Button>
                                                 <Button x:Name="BtnEnviarHofInicio"
-                                                        Content="🏆  Hall of Fame"
                                                         HorizontalAlignment="Stretch"
                                                         ToolTip="Enviar equipo actual y copia comprimida del .sav a Hall of Fame"
                                                         Background="{DynamicResource ColorPanelContainerHigh}"
                                                         BorderBrush="{DynamicResource ColorBordeVariant}"
                                                         BorderThickness="1"
-                                                        Padding="12,9" FontSize="12"
-                                                        Click="BtnEnviarHof_Click"
-                                                        Margin="0,0,0,8"/>
-                                                <Button Content="Abrir panel"
-                                                        HorizontalAlignment="Stretch"
-                                                        Background="{DynamicResource ColorPanelContainerHigh}"
-                                                        BorderBrush="{DynamicResource ColorBordeVariant}"
-                                                        BorderThickness="1"
-                                                        Padding="12,9" FontSize="12"
-                                                        Click="BtnAbrirPanelLocke_Click"/>
+                                                        Padding="12,10" FontSize="12"
+                                                        Click="BtnEnviarHof_Click">
+                                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                        <Viewbox Width="15" Height="15" Margin="0,0,8,0" VerticalAlignment="Center">
+                                                            <Canvas Width="24" Height="24">
+                                                                <Path Data="M6 9H4.5a2.5 2.5 0 0 1 0-5H6 M18 9h1.5a2.5 2.5 0 0 0 0-5H18 M4 22h16 M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22 M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22 M18 2H6v7a6 6 0 0 0 12 0V2z"
+                                                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                                                      StrokeThickness="1.85" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                                            </Canvas>
+                                                        </Viewbox>
+                                                        <TextBlock Text="Hall of Fame" VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                </Button>
                                             </StackPanel>
                                         </StackPanel>
                                     </Border>
-                                </Grid>
-
-                            </StackPanel>
-                        </ScrollViewer>
-
-                        <!-- ─── PÁGINA: LOCKE EN VIVO ─── -->
-                        <ScrollViewer x:Name="PanelLocke" VerticalScrollBarVisibility="Auto"
-                                      Padding="0,0,0,0" Visibility="Collapsed">
-                            <StackPanel Margin="0,20,0,0" MaxWidth="1120" HorizontalAlignment="Stretch">
-
-                                <!-- Conexión y sincronización de equipo -->
-                                <Border Background="{DynamicResource ColorPanelContainer}"
-                                        BorderBrush="{DynamicResource ColorBordeVariant}" BorderThickness="1"
-                                        CornerRadius="14" Padding="28" Margin="0,0,0,22">
-                                    <StackPanel>
-
-                                        <!-- Cabecera de tarjeta -->
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="Auto"/>
-                                            </Grid.ColumnDefinitions>
-
-                                            <StackPanel Grid.Column="0">
-                                                <TextBlock Text="POKELOCKE ANDROID · FIREBASE RTDB" FontSize="11"
-                                                           FontWeight="SemiBold" Foreground="{DynamicResource AcentoBrush}"/>
-                                                <TextBlock Text="Conexión y sincronización de equipo" FontSize="20"
-                                                           FontWeight="SemiBold" Foreground="{DynamicResource ColorTexto}"
-                                                           Margin="0,3,0,0"/>
-                                            </StackPanel>
-
-                                            <Viewbox x:Name="IconLockeCloudSync" Grid.Column="1" Width="24" Height="24"
-                                                     VerticalAlignment="Top" Margin="12,2,0,0">
-                                                <Canvas Width="24" Height="24">
-                                                    <Path x:Name="PathLockeCloudSync"
-                                                          Fill="{DynamicResource ColorTextoSuave}"
-                                                          Data="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM10 17l-3.5-3.5 1.41-1.41L10 14.17 15.18 9l1.41 1.41L10 17z"/>
-                                                </Canvas>
-                                            </Viewbox>
-                                        </Grid>
-
-                                        <!-- Selectores y conectar -->
-                                        <Grid Margin="0,20,0,0">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="5*"/>
-                                                <ColumnDefinition Width="4*"/>
-                                                <ColumnDefinition Width="3*"/>
-                                            </Grid.ColumnDefinitions>
-
-                                            <StackPanel Grid.Column="0" Margin="0,0,12,0">
-                                                <TextBlock Text="Locke" FontSize="13" FontWeight="SemiBold"
-                                                           Foreground="{DynamicResource ColorTexto}" Margin="0,0,0,6"/>
-                                                <ComboBox x:Name="CmbLockesLocke" FontSize="13.5" Padding="12,10"
-                                                          MinHeight="42"
-                                                          SelectionChanged="CmbLockesLocke_SelectionChanged"/>
-                                            </StackPanel>
-
-                                            <StackPanel Grid.Column="1" Margin="4,0,12,0">
-                                                <TextBlock Text="Jugador" FontSize="13" FontWeight="SemiBold"
-                                                           Foreground="{DynamicResource ColorTexto}" Margin="0,0,0,6"/>
-                                                <ComboBox x:Name="CmbPlayersLocke" FontSize="13.5" Padding="12,10"
-                                                          MinHeight="42"/>
-                                            </StackPanel>
-
-                                            <Button Grid.Column="2" VerticalAlignment="Bottom" MinHeight="42"
-                                                    Padding="16,10" Margin="4,0,0,0"
-                                                    Click="BtnConectarLocke_Click" Cursor="Hand">
-                                                <Button.Style>
-                                                    <Style TargetType="Button">
-                                                        <Setter Property="Background" Value="#B92318"/>
-                                                        <Setter Property="BorderBrush" Value="#D93829"/>
-                                                        <Setter Property="BorderThickness" Value="1"/>
-                                                        <Setter Property="Foreground" Value="#FFFFFF"/>
-                                                        <Setter Property="FontWeight" Value="SemiBold"/>
-                                                        <Setter Property="FontSize" Value="13.5"/>
-                                                        <Setter Property="Template">
-                                                            <Setter.Value>
-                                                                <ControlTemplate TargetType="Button">
-                                                                    <Border x:Name="BtnBg"
-                                                                            Background="{TemplateBinding Background}"
-                                                                            BorderBrush="{TemplateBinding BorderBrush}"
-                                                                            BorderThickness="{TemplateBinding BorderThickness}"
-                                                                            CornerRadius="8"
-                                                                            Padding="{TemplateBinding Padding}">
-                                                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                                                    </Border>
-                                                                    <ControlTemplate.Triggers>
-                                                                        <Trigger Property="IsMouseOver" Value="True">
-                                                                            <Setter TargetName="BtnBg" Property="Background" Value="#D02B1E"/>
-                                                                        </Trigger>
-                                                                        <Trigger Property="IsPressed" Value="True">
-                                                                            <Setter TargetName="BtnBg" Property="Background" Value="#9E1D13"/>
-                                                                        </Trigger>
-                                                                        <Trigger Property="IsEnabled" Value="False">
-                                                                            <Setter Property="Opacity" Value="0.5"/>
-                                                                        </Trigger>
-                                                                    </ControlTemplate.Triggers>
-                                                                </ControlTemplate>
-                                                            </Setter.Value>
-                                                        </Setter>
-                                                    </Style>
-                                                </Button.Style>
-                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                    <Viewbox Width="16" Height="16" Margin="0,0,8,0" VerticalAlignment="Center">
-                                                        <Canvas Width="24" Height="24">
-                                                            <Path Fill="#FFFFFF"
-                                                                  Data="M11 21h-1l1-7H7.5c-.58 0-.57-.32-.38-.66.19-.34.05-.08.07-.12C8.48 10.94 10.42 7.54 13 3h1l-1 7h3.5c.49 0 .56.33.47.51l-.07.15C12.96 17.55 11 21 11 21z"/>
-                                                        </Canvas>
-                                                    </Viewbox>
-                                                    <TextBlock Text="Conectar en vivo" Foreground="#FFFFFF"
-                                                               FontWeight="SemiBold" VerticalAlignment="Center"/>
-                                                </StackPanel>
-                                            </Button>
-                                        </Grid>
-
-                                        <!-- Barra de acción: publicar equipo -->
-                                        <Border BorderBrush="{DynamicResource ColorBordeVariant}" BorderThickness="0,1,0,0"
-                                                Padding="0,18,0,0" Margin="0,20,0,0">
-                                            <DockPanel LastChildFill="True">
-                                                <Button DockPanel.Dock="Left" Click="BtnPublicarEquipo_Click"
-                                                        Padding="16,10" MinHeight="40" Cursor="Hand">
-                                                    <Button.Style>
-                                                        <Style TargetType="Button">
-                                                            <Setter Property="Background" Value="{DynamicResource ColorPanelContainerHigh}"/>
-                                                            <Setter Property="BorderBrush" Value="{DynamicResource ColorBordeVariant}"/>
-                                                            <Setter Property="BorderThickness" Value="1"/>
-                                                            <Setter Property="Foreground" Value="{DynamicResource ColorTexto}"/>
-                                                            <Setter Property="Template">
-                                                                <Setter.Value>
-                                                                    <ControlTemplate TargetType="Button">
-                                                                        <Border x:Name="BtnSecBg"
-                                                                                Background="{TemplateBinding Background}"
-                                                                                BorderBrush="{TemplateBinding BorderBrush}"
-                                                                                BorderThickness="{TemplateBinding BorderThickness}"
-                                                                                CornerRadius="8"
-                                                                                Padding="{TemplateBinding Padding}">
-                                                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                                                        </Border>
-                                                                        <ControlTemplate.Triggers>
-                                                                            <Trigger Property="IsMouseOver" Value="True">
-                                                                                <Setter TargetName="BtnSecBg" Property="Background" Value="{DynamicResource ColorPanelContainerHighest}"/>
-                                                                            </Trigger>
-                                                                            <Trigger Property="IsEnabled" Value="False">
-                                                                                <Setter Property="Opacity" Value="0.5"/>
-                                                                            </Trigger>
-                                                                        </ControlTemplate.Triggers>
-                                                                    </ControlTemplate>
-                                                                </Setter.Value>
-                                                            </Setter>
-                                                        </Style>
-                                                    </Button.Style>
-                                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                        <Viewbox Width="16" Height="16" Margin="0,0,8,0" VerticalAlignment="Center">
-                                                            <Canvas Width="24" Height="24">
-                                                                <Path Fill="{DynamicResource ColorTexto}"
-                                                                      Data="M9 16h6v-6h4l-7-7-7 7h4zm-4 2h14v2H5z"/>
-                                                            </Canvas>
-                                                        </Viewbox>
-                                                        <TextBlock Text="Publicar equipo del .sav → app" FontSize="13"
-                                                                   FontWeight="SemiBold" Foreground="{DynamicResource ColorTexto}"
-                                                                   VerticalAlignment="Center"/>
-                                                    </StackPanel>
-                                                </Button>
-
-                                                <TextBlock Text="Las cartas, Gachapón y objetos usados en la app móvil se aplican al archivo .sav al conectar o pulsar Jugar."
-                                                           FontSize="12" Foreground="{DynamicResource ColorTextoSuave}"
-                                                           TextWrapping="Wrap" VerticalAlignment="Center"
-                                                           HorizontalAlignment="Right" MaxWidth="430" Margin="24,0,0,0"/>
-                                            </DockPanel>
-                                        </Border>
-                                    </StackPanel>
-                                </Border>
-
-                                <!-- Grid inferior: Estado del guardado (5/12) + Registro (7/12) -->
-                                <Grid Margin="0,0,0,16">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="5*"/>
-                                        <ColumnDefinition Width="7*"/>
-                                    </Grid.ColumnDefinitions>
-
-                                    <!-- Izquierda: Estado del guardado -->
-                                    <Border Grid.Column="0" Background="{DynamicResource ColorPanelContainer}"
-                                            BorderBrush="{DynamicResource ColorBordeVariant}" BorderThickness="1"
-                                            CornerRadius="12" Padding="24" Margin="0,0,12,0">
-                                        <DockPanel LastChildFill="True">
-                                            <StackPanel DockPanel.Dock="Top">
-                                                <TextBlock Text="Estado del guardado" FontSize="17" FontWeight="SemiBold"
-                                                           Foreground="{DynamicResource ColorTexto}"/>
-                                                <TextBlock Text="Archivo vinculado a esta sesión en vivo" FontSize="12"
-                                                           Foreground="{DynamicResource ColorTextoSuave}" Margin="0,3,0,0"/>
-                                            </StackPanel>
-
-                                            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,16,0,0">
-                                                <Viewbox Width="16" Height="16" Margin="0,0,8,0" VerticalAlignment="Center">
-                                                    <Canvas Width="24" Height="24">
-                                                        <Path Fill="{DynamicResource ColorOk}"
-                                                              Data="M23 12l-2.44-2.79.34-3.69-3.61-.82-1.89-3.2L12 2.96 8.6 1.5 6.71 4.69 3.1 5.5l.34 3.7L1 12l2.44 2.79-.34 3.7 3.61.82L8.6 22.5l3.4-1.47 3.4 1.46 1.89-3.19 3.61-.82-.34-3.69L23 12zm-12.91 4.72l-3.8-3.81 1.48-1.48 2.32 2.33 5.85-5.87 1.48 1.48-7.33 7.35z"/>
-                                                    </Canvas>
-                                                </Viewbox>
-                                                <TextBlock Text="PKHeX.Core listo para aplicar cambios sin reiniciar."
-                                                           FontSize="12" Foreground="{DynamicResource ColorTextoSuave}"
-                                                           TextWrapping="Wrap" VerticalAlignment="Center"/>
-                                            </StackPanel>
-
-                                            <Border Background="{DynamicResource ColorPanelContainerLow}"
-                                                    BorderBrush="{DynamicResource ColorBordeVariant}" BorderThickness="1"
-                                                    CornerRadius="8" Padding="16" Margin="0,16,0,0" VerticalAlignment="Top">
-                                                <StackPanel>
-                                                    <Grid Margin="0,0,0,10">
-                                                        <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="Auto"/>
-                                                            <ColumnDefinition Width="*"/>
-                                                        </Grid.ColumnDefinitions>
-                                                        <TextBlock Grid.Column="0" Text="ROM vinculada" FontSize="12"
-                                                                   Foreground="{DynamicResource ColorTextoSuave}"
-                                                                   VerticalAlignment="Center" Margin="0,0,12,0"/>
-                                                        <TextBlock x:Name="TxtLockeLiveRom" Grid.Column="1" Text="Sin ROM vinculada"
-                                                                   FontSize="13.5" FontWeight="SemiBold"
-                                                                   Foreground="{DynamicResource ColorTexto}"
-                                                                   HorizontalAlignment="Right" TextTrimming="CharacterEllipsis"/>
-                                                    </Grid>
-
-                                                    <Grid Margin="0,0,0,10">
-                                                        <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="Auto"/>
-                                                            <ColumnDefinition Width="*"/>
-                                                        </Grid.ColumnDefinitions>
-                                                        <TextBlock Grid.Column="0" Text="Archivo .sav" FontSize="12"
-                                                                   Foreground="{DynamicResource ColorTextoSuave}"
-                                                                   VerticalAlignment="Center" Margin="0,0,12,0"/>
-                                                        <TextBlock x:Name="TxtLockeLiveSav" Grid.Column="1" Text="—"
-                                                                   FontFamily="Consolas" FontSize="12"
-                                                                   Foreground="{DynamicResource ColorTexto}"
-                                                                   HorizontalAlignment="Right" TextTrimming="CharacterEllipsis"/>
-                                                    </Grid>
-
-                                                    <Grid Margin="0,0,0,10">
-                                                        <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="Auto"/>
-                                                            <ColumnDefinition Width="*"/>
-                                                        </Grid.ColumnDefinitions>
-                                                        <TextBlock Grid.Column="0" Text="Última subida" FontSize="12"
-                                                                   Foreground="{DynamicResource ColorTextoSuave}"
-                                                                   VerticalAlignment="Center" Margin="0,0,12,0"/>
-                                                        <TextBlock x:Name="TxtLockeLiveUltimaSubida" Grid.Column="1" Text="—"
-                                                                   FontFamily="Consolas" FontSize="12"
-                                                                   Foreground="{DynamicResource ColorTextoSuave}"
-                                                                   HorizontalAlignment="Right"/>
-                                                    </Grid>
-
-                                                    <Grid>
-                                                        <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="Auto"/>
-                                                            <ColumnDefinition Width="*"/>
-                                                        </Grid.ColumnDefinitions>
-                                                        <TextBlock Grid.Column="0" Text="Cola móvil" FontSize="12"
-                                                                   Foreground="{DynamicResource ColorTextoSuave}"
-                                                                   VerticalAlignment="Center" Margin="0,0,12,0"/>
-                                                        <TextBlock x:Name="TxtLockeLiveCola" Grid.Column="1" Text="0 objetos pendientes"
-                                                                   FontFamily="Consolas" FontSize="12"
-                                                                   Foreground="{DynamicResource ColorAviso}"
-                                                                   HorizontalAlignment="Right"/>
-                                                    </Grid>
-                                                </StackPanel>
-                                            </Border>
-                                        </DockPanel>
-                                    </Border>
-
-                                    <!-- Derecha: Registro -->
-                                    <Border Grid.Column="1" Background="{DynamicResource ColorPanelContainer}"
-                                            BorderBrush="{DynamicResource ColorBordeVariant}" BorderThickness="1"
-                                            CornerRadius="12" Padding="24" Margin="12,0,0,0">
-                                        <DockPanel LastChildFill="True">
-                                            <DockPanel DockPanel.Dock="Top" LastChildFill="True" Margin="0,0,0,16">
-                                                <Button DockPanel.Dock="Right" Click="BtnLimpiarLogLocke_Click"
-                                                        Padding="12,7" VerticalAlignment="Top" Cursor="Hand">
-                                                    <Button.Style>
-                                                        <Style TargetType="Button">
-                                                            <Setter Property="Background" Value="{DynamicResource ColorPanelContainerHigh}"/>
-                                                            <Setter Property="BorderBrush" Value="{DynamicResource ColorBordeVariant}"/>
-                                                            <Setter Property="BorderThickness" Value="1"/>
-                                                            <Setter Property="Foreground" Value="{DynamicResource ColorTexto}"/>
-                                                            <Setter Property="Template">
-                                                                <Setter.Value>
-                                                                    <ControlTemplate TargetType="Button">
-                                                                        <Border x:Name="BtnCleanBg"
-                                                                                Background="{TemplateBinding Background}"
-                                                                                BorderBrush="{TemplateBinding BorderBrush}"
-                                                                                BorderThickness="{TemplateBinding BorderThickness}"
-                                                                                CornerRadius="8"
-                                                                                Padding="{TemplateBinding Padding}">
-                                                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                                                        </Border>
-                                                                        <ControlTemplate.Triggers>
-                                                                            <Trigger Property="IsMouseOver" Value="True">
-                                                                                <Setter TargetName="BtnCleanBg" Property="Background" Value="{DynamicResource ColorPanelContainerHighest}"/>
-                                                                            </Trigger>
-                                                                        </ControlTemplate.Triggers>
-                                                                    </ControlTemplate>
-                                                                </Setter.Value>
-                                                            </Setter>
-                                                        </Style>
-                                                    </Button.Style>
-                                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                        <Viewbox Width="15" Height="15" Margin="0,0,6,0" VerticalAlignment="Center">
-                                                            <Canvas Width="24" Height="24">
-                                                                <Path Fill="{DynamicResource ColorTexto}"
-                                                                      Data="M5 13h14v-2H5v2zm-2 4h14v-2H3v2zM7 7v2h14V7H7z"/>
-                                                            </Canvas>
-                                                        </Viewbox>
-                                                        <TextBlock Text="Limpiar" FontSize="12" FontWeight="SemiBold"
-                                                                   Foreground="{DynamicResource ColorTexto}" VerticalAlignment="Center"/>
-                                                    </StackPanel>
-                                                </Button>
-
-                                                <StackPanel DockPanel.Dock="Left">
-                                                    <TextBlock Text="Registro" FontSize="17" FontWeight="SemiBold"
-                                                               Foreground="{DynamicResource ColorTexto}"/>
-                                                    <TextBlock Text="Eventos del sistema y mensajes de Firebase" FontSize="12"
-                                                               Foreground="{DynamicResource ColorTextoSuave}" Margin="0,3,0,0"/>
-                                                </StackPanel>
-                                            </DockPanel>
-
-                                            <Border Background="{DynamicResource ColorPanelContainerLowest}"
-                                                    BorderBrush="{DynamicResource ColorBordeVariant}" BorderThickness="1"
-                                                    CornerRadius="8" Padding="14" MinHeight="185">
-                                                <RichTextBox x:Name="TxtLogLocke" IsReadOnly="True"
-                                                             Background="Transparent" BorderThickness="0"
-                                                             FontFamily="Consolas" FontSize="12"
-                                                             Foreground="{DynamicResource ColorTextoSuave}"
-                                                             VerticalScrollBarVisibility="Auto"
-                                                             HorizontalScrollBarVisibility="Disabled"
-                                                             IsDocumentEnabled="False" Padding="0">
-                                                    <RichTextBox.Resources>
-                                                        <Style TargetType="{x:Type Paragraph}">
-                                                            <Setter Property="Margin" Value="0,0,0,6"/>
-                                                        </Style>
-                                                    </RichTextBox.Resources>
-                                                    <FlowDocument/>
-                                                </RichTextBox>
-                                            </Border>
-                                        </DockPanel>
-                                    </Border>
-
                                 </Grid>
 
                             </StackPanel>
                         </ScrollViewer>
 
                         <!-- ─── PÁGINA: BIBLIOTECA DE ROMS ─── -->
-                        <ScrollViewer x:Name="PanelBiblioteca" VerticalScrollBarVisibility="Auto"
+                        <ScrollViewer x:Name="PanelBiblioteca" VerticalScrollBarVisibility="Hidden"
                                       Padding="0,0,0,0" Visibility="Collapsed">
-                            <StackPanel Margin="0,16,0,16" MaxWidth="1120">
-
-                                <!-- Cabecera de biblioteca -->
-                                <Border Padding="0,0,0,16" BorderBrush="{DynamicResource ColorBordeVariant}"
-                                        BorderThickness="0,0,0,1" Margin="0,0,0,18">
-                                    <DockPanel LastChildFill="True">
-                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                                            <Button Content="🔄  Recargar" Padding="14,9" FontSize="12.5"
-                                                    Background="{DynamicResource ColorPanelContainerHigh}"
-                                                    BorderBrush="{DynamicResource ColorBordeVariant}" BorderThickness="1"
-                                                    Click="BtnRecargar_Click"/>
-                                            <Button Content="➕  Añadir ROM" Padding="16,9" FontSize="12.5" FontWeight="SemiBold"
-                                                    Margin="10,0,0,0" Click="BtnAnadirRom_Click" Cursor="Hand">
-                                                <Button.Style>
-                                                    <Style TargetType="Button">
-                                                        <Setter Property="Background" Value="#B92318"/>
-                                                        <Setter Property="BorderBrush" Value="#D93829"/>
-                                                        <Setter Property="BorderThickness" Value="1"/>
-                                                        <Setter Property="Foreground" Value="#FFFFFF"/>
-                                                        <Setter Property="Template">
-                                                            <Setter.Value>
-                                                                <ControlTemplate TargetType="Button">
-                                                                    <Border x:Name="Bg" Background="{TemplateBinding Background}"
-                                                                            BorderBrush="{TemplateBinding BorderBrush}"
-                                                                            BorderThickness="{TemplateBinding BorderThickness}"
-                                                                            CornerRadius="8" Padding="{TemplateBinding Padding}">
-                                                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                                                    </Border>
-                                                                    <ControlTemplate.Triggers>
-                                                                        <Trigger Property="IsMouseOver" Value="True">
-                                                                            <Setter TargetName="Bg" Property="Background" Value="#D02B1E"/>
-                                                                        </Trigger>
-                                                                    </ControlTemplate.Triggers>
-                                                                </ControlTemplate>
-                                                            </Setter.Value>
-                                                        </Setter>
-                                                    </Style>
-                                                </Button.Style>
-                                            </Button>
-                                        </StackPanel>
-
-                                        <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center">
-                                            <TextBlock Text="Mis partidas y lockes vinculados" FontSize="20"
-                                                       FontWeight="SemiBold" Foreground="{DynamicResource ColorTexto}"/>
-                                            <TextBlock Text="Administra tu biblioteca de ROMs, vincula salas de Pokelocke Android y aplica cambios al guardado"
-                                                       FontSize="12" Foreground="{DynamicResource ColorTextoSuave}"
-                                                       Margin="0,3,0,0"/>
-                                        </StackPanel>
-                                    </DockPanel>
-                                </Border>
+                            <StackPanel Margin="0,12,0,20" MaxWidth="1120">
 
                                 <!-- Métricas resumen -->
                                 <Grid Margin="0,0,0,20">
@@ -926,8 +791,12 @@
                                                 <TextBlock x:Name="TxtMetricaRoms" Text="0 partidas" FontSize="18" FontWeight="SemiBold"
                                                            Foreground="{DynamicResource ColorTexto}" Margin="0,4,0,0"/>
                                             </StackPanel>
-                                            <TextBlock Grid.Column="1" Text="🎮" FontSize="20" VerticalAlignment="Center"
-                                                       Foreground="{DynamicResource ColorTextoSuave}"/>
+                                            <Viewbox Grid.Column="1" Width="22" Height="22" VerticalAlignment="Center">
+                                                <Canvas Width="24" Height="24">
+                                                    <Path Data="M6 12h4 M8 10v4 M15 13h.01 M18 11h.01 M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258A4 4 0 0 0 17.32 5z"
+                                                          Stroke="{DynamicResource ColorTextoSuave}" StrokeThickness="1.85" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                                </Canvas>
+                                            </Viewbox>
                                         </Grid>
                                     </Border>
 
@@ -945,8 +814,12 @@
                                                 <TextBlock x:Name="TxtMetricaLockes" Text="Sin vinculados" FontSize="18" FontWeight="SemiBold"
                                                            Foreground="{DynamicResource ColorAviso}" Margin="0,4,0,0"/>
                                             </StackPanel>
-                                            <TextBlock Grid.Column="1" Text="🔗" FontSize="20" VerticalAlignment="Center"
-                                                       Foreground="{DynamicResource ColorAviso}"/>
+                                            <Viewbox Grid.Column="1" Width="21" Height="21" VerticalAlignment="Center">
+                                                <Canvas Width="24" Height="24">
+                                                    <Path Data="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71 M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"
+                                                          Stroke="{DynamicResource ColorAviso}" StrokeThickness="1.95" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                                </Canvas>
+                                            </Viewbox>
                                         </Grid>
                                     </Border>
 
@@ -964,26 +837,31 @@
                                                 <TextBlock x:Name="TxtMetricaPendientes" Text="Sin locke conectado" FontSize="18" FontWeight="SemiBold"
                                                            Foreground="{DynamicResource ColorOk}" Margin="0,4,0,0"/>
                                             </StackPanel>
-                                            <TextBlock Grid.Column="1" Text="✅" FontSize="20" VerticalAlignment="Center"
-                                                       Foreground="{DynamicResource ColorOk}"/>
+                                            <Viewbox Grid.Column="1" Width="21" Height="21" VerticalAlignment="Center">
+                                                <Canvas Width="24" Height="24">
+                                                    <Path Data="M22 11.08V12a10 10 0 1 1-5.93-9.14 M22 4L12 14.01l-3-3"
+                                                          Stroke="{DynamicResource ColorOk}" StrokeThickness="1.95" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                                </Canvas>
+                                            </Viewbox>
                                         </Grid>
                                     </Border>
                                 </Grid>
 
-                                <!-- Split: lista ROMs (3/5) + detalle (2/5) -->
+                                <!-- Encabezado alineado encima de las tarjetas y del panel derecho -->
+                                <TextBlock Text="Partidas registradas" FontSize="16"
+                                           FontWeight="SemiBold" Foreground="{DynamicResource ColorTexto}"
+                                           Margin="0,0,0,12"/>
+
+                                <!-- Split: grid 2 columnas de ROMs (3/5) + detalle alineado a la misma altura (2/5) -->
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="3*"/>
                                         <ColumnDefinition Width="2*"/>
                                     </Grid.ColumnDefinitions>
 
-                                    <!-- Lista dinámica de ROMs -->
-                                    <StackPanel Grid.Column="0" Margin="0,0,16,0">
-                                        <TextBlock Text="Partidas registradas" FontSize="15"
-                                                   FontWeight="SemiBold" Foreground="{DynamicResource ColorTexto}"
-                                                   Margin="0,0,0,12"/>
-                                        <StackPanel x:Name="PanelListaRoms"/>
-                                    </StackPanel>
+                                    <!-- Grid dinámico de ROMs (2 columnas) -->
+                                    <UniformGrid x:Name="PanelListaRoms" Grid.Column="0" Columns="2"
+                                                 Margin="-6,0,10,0" VerticalAlignment="Top"/>
 
                                     <!-- Detalle de ROM seleccionada -->
                                     <Border Grid.Column="1" Background="{DynamicResource ColorPanelContainer}"
@@ -996,20 +874,20 @@
                                                     <ColumnDefinition Width="*"/>
                                                 </Grid.ColumnDefinitions>
 
-                                                <Border Width="64" Height="64" CornerRadius="10"
-                                                        Background="#0B0F17" Margin="0,0,14,0"
+                                                <Border Width="104" Height="96" CornerRadius="10"
+                                                        Background="#0B0F17" Margin="0,0,16,0"
                                                         BorderBrush="{DynamicResource ColorBordeVariant}"
-                                                        BorderThickness="1">
-                                                    <Image x:Name="ImgCoverDet" Stretch="UniformToFill" Margin="2"/>
+                                                        BorderThickness="1" ClipToBounds="True">
+                                                    <Image x:Name="ImgCoverDet" Stretch="Uniform" Margin="0"/>
                                                 </Border>
 
                                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                                    <TextBlock x:Name="TxtDetConsolaJuego" Text="SIN SELECCIÓN" FontSize="10.5"
+                                                    <TextBlock x:Name="TxtDetConsolaJuego" Text="ROM SELECCIONADA" FontSize="10.5"
                                                                FontWeight="SemiBold" Foreground="{DynamicResource AcentoBrush}"
-                                                               Margin="0,0,0,3" TextTrimming="CharacterEllipsis"/>
-                                                    <TextBlock x:Name="TxtDetNombre" Text="Selecciona una ROM" FontSize="17"
+                                                               Margin="0,0,0,4" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock x:Name="TxtDetNombre" Text="Selecciona una ROM" FontSize="18"
                                                                FontWeight="SemiBold" Foreground="{DynamicResource ColorTexto}"
-                                                               Margin="0,0,0,6" TextTrimming="CharacterEllipsis"/>
+                                                               Margin="0,0,0,8" TextTrimming="CharacterEllipsis"/>
                                                     <Button x:Name="BtnCambiarCaratula" Content="🖼  Cambiar carátula"
                                                             Padding="0,2" FontSize="11.5" HorizontalAlignment="Left"
                                                             Style="{StaticResource BotonEnlaceAzul}"
@@ -1066,42 +944,26 @@
                                                 </StackPanel>
                                             </Border>
 
-                                            <!-- Botón jugar -->
-                                            <Button x:Name="BtnJugar" Content="▶  Jugar ahora"
+                                            <!-- Botón jugar (usa el color de acento elegido en Ajustes) -->
+                                            <Button x:Name="BtnJugar"
+                                                    Style="{StaticResource BotonAcento}"
                                                     Padding="16,12" FontSize="13.5" FontWeight="SemiBold"
-                                                    Margin="0,0,0,12" Click="BtnJugar_Click" Cursor="Hand">
-                                                <Button.Style>
-                                                    <Style TargetType="Button">
-                                                        <Setter Property="Background" Value="#B92318"/>
-                                                        <Setter Property="BorderBrush" Value="#D93829"/>
-                                                        <Setter Property="BorderThickness" Value="1"/>
-                                                        <Setter Property="Foreground" Value="#FFFFFF"/>
-                                                        <Setter Property="Template">
-                                                            <Setter.Value>
-                                                                <ControlTemplate TargetType="Button">
-                                                                    <Border x:Name="Bg" Background="{TemplateBinding Background}"
-                                                                            BorderBrush="{TemplateBinding BorderBrush}"
-                                                                            BorderThickness="{TemplateBinding BorderThickness}"
-                                                                            CornerRadius="8" Padding="{TemplateBinding Padding}">
-                                                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                                                    </Border>
-                                                                    <ControlTemplate.Triggers>
-                                                                        <Trigger Property="IsMouseOver" Value="True">
-                                                                            <Setter TargetName="Bg" Property="Background" Value="#D02B1E"/>
-                                                                        </Trigger>
-                                                                        <Trigger Property="IsEnabled" Value="False">
-                                                                            <Setter Property="Opacity" Value="0.5"/>
-                                                                        </Trigger>
-                                                                    </ControlTemplate.Triggers>
-                                                                </ControlTemplate>
-                                                            </Setter.Value>
-                                                        </Setter>
-                                                    </Style>
-                                                </Button.Style>
+                                                    Margin="0,0,0,18" Click="BtnJugar_Click" Cursor="Hand">
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center">
+                                                    <Viewbox Width="15" Height="15" Margin="0,0,8,0" VerticalAlignment="Center">
+                                                        <Canvas Width="24" Height="24">
+                                                            <Path Data="M6 4l14 8-14 8z" Fill="White" Stroke="White"
+                                                                  StrokeThickness="1.5" StrokeLineJoin="Round"/>
+                                                        </Canvas>
+                                                    </Viewbox>
+                                                    <TextBlock Text="Jugar ahora" Foreground="White" VerticalAlignment="Center"/>
+                                                </StackPanel>
                                             </Button>
 
-                                            <!-- Acciones secundarias (3x2) -->
-                                            <Grid Margin="0,0,0,12">
+                                            <!-- Grupo 1: Locke y guardado -->
+                                            <TextBlock Text="Locke y guardado" FontSize="11.5" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource ColorTextoSuave}" Margin="2,0,0,8"/>
+                                            <Grid Margin="0,0,0,16">
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="*"/>
                                                     <ColumnDefinition Width="*"/>
@@ -1109,62 +971,469 @@
                                                 <Grid.RowDefinitions>
                                                     <RowDefinition Height="Auto"/>
                                                     <RowDefinition Height="Auto"/>
-                                                    <RowDefinition Height="Auto"/>
                                                 </Grid.RowDefinitions>
 
                                                 <Button x:Name="BtnVincularLocke" Grid.Column="0" Grid.Row="0"
-                                                        Content="🔗  Vincular a locke"
                                                         Background="{DynamicResource ColorPanelContainerHigh}"
                                                         BorderBrush="{DynamicResource ColorBordeVariant}" BorderThickness="1"
                                                         Padding="10,9" FontSize="11.5" Margin="0,0,5,8"
-                                                        Click="BtnVincularLocke_Click"/>
+                                                        Click="BtnVincularLocke_Click">
+                                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                        <Viewbox Width="14" Height="14" Margin="0,0,7,0" VerticalAlignment="Center">
+                                                            <Canvas Width="24" Height="24">
+                                                                <Path Data="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71 M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"
+                                                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                                                      StrokeThickness="2" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                                            </Canvas>
+                                                        </Viewbox>
+                                                        <TextBlock Text="Vincular a locke" VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                </Button>
                                                 <Button x:Name="BtnAplicarCambiosBib" Grid.Column="1" Grid.Row="0"
-                                                        Content="🔄  Aplicar cambios"
                                                         Background="{DynamicResource ColorPanelContainerHigh}"
                                                         BorderBrush="{DynamicResource ColorBordeVariant}" BorderThickness="1"
                                                         Padding="10,9" FontSize="11.5" Margin="5,0,0,8"
-                                                        Click="BtnAplicarCambiosBib_Click"/>
+                                                        Click="BtnAplicarCambiosBib_Click">
+                                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                        <Viewbox Width="14" Height="14" Margin="0,0,7,0" VerticalAlignment="Center">
+                                                            <Canvas Width="24" Height="24">
+                                                                <Path Data="M21 12a9 9 0 1 1-2.64-6.36L21 8 M21 3v5h-5"
+                                                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                                                      StrokeThickness="2" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                                            </Canvas>
+                                                        </Viewbox>
+                                                        <TextBlock x:Name="TxtAplicarCambiosBib" Text="Aplicar cambios" VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                </Button>
                                                 <Button x:Name="BtnPublicarEquipoBib" Grid.Column="0" Grid.Row="1"
-                                                        Content="📤  Publicar equipo"
-                                                        Background="{DynamicResource ColorPanelContainerHigh}"
-                                                        BorderBrush="{DynamicResource ColorBordeVariant}" BorderThickness="1"
-                                                        Padding="10,9" FontSize="11.5" Margin="0,0,5,8"
-                                                        Click="BtnPublicarEquipoBiblioteca_Click"/>
-                                                <Button x:Name="BtnEnviarHofBib" Grid.Column="1" Grid.Row="1"
-                                                        Content="🏆  Hall of Fame"
-                                                        ToolTip="Enviar equipo actual y copia comprimida del .sav a Hall of Fame"
-                                                        Background="{DynamicResource ColorPanelContainerHigh}"
-                                                        BorderBrush="{DynamicResource ColorBordeVariant}" BorderThickness="1"
-                                                        Padding="10,9" FontSize="11.5" Margin="5,0,0,8"
-                                                        Click="BtnEnviarHofBib_Click"/>
-                                                <Button x:Name="BtnEscamasCorazon" Grid.Column="0" Grid.Row="2"
-                                                        Content="🐚  Escamas Corazón"
                                                         Background="{DynamicResource ColorPanelContainerHigh}"
                                                         BorderBrush="{DynamicResource ColorBordeVariant}" BorderThickness="1"
                                                         Padding="10,9" FontSize="11.5" Margin="0,0,5,0"
-                                                        Click="BtnEscamasCorazon_Click"/>
-                                                <Button x:Name="BtnCarameloraros" Grid.Column="1" Grid.Row="2"
-                                                        Content="🍬  Carameloraros"
+                                                        Click="BtnPublicarEquipoBiblioteca_Click">
+                                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                        <Viewbox Width="14" Height="14" Margin="0,0,7,0" VerticalAlignment="Center">
+                                                            <Canvas Width="24" Height="24">
+                                                                <Path Data="M4 14.9A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.24 M12 12v9 M8 16l4-4 4 4"
+                                                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                                                      StrokeThickness="1.9" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                                            </Canvas>
+                                                        </Viewbox>
+                                                        <TextBlock Text="Publicar equipo" VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                </Button>
+                                                <Button x:Name="BtnEnviarHofBib" Grid.Column="1" Grid.Row="1"
+                                                        ToolTip="Enviar equipo actual y copia comprimida del .sav a Hall of Fame"
                                                         Background="{DynamicResource ColorPanelContainerHigh}"
                                                         BorderBrush="{DynamicResource ColorBordeVariant}" BorderThickness="1"
                                                         Padding="10,9" FontSize="11.5" Margin="5,0,0,0"
-                                                        Click="BtnCarameloraros_Click"/>
+                                                        Click="BtnEnviarHofBib_Click">
+                                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                        <Viewbox Width="14" Height="14" Margin="0,0,7,0" VerticalAlignment="Center">
+                                                            <Canvas Width="24" Height="24">
+                                                                <Path Data="M6 9H4.5a2.5 2.5 0 0 1 0-5H6 M18 9h1.5a2.5 2.5 0 0 0 0-5H18 M4 22h16 M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22 M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22 M18 2H6v7a6 6 0 0 0 12 0V2z"
+                                                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                                                      StrokeThickness="1.85" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                                            </Canvas>
+                                                        </Viewbox>
+                                                        <TextBlock Text="Hall of Fame" VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                </Button>
+                                            </Grid>
+
+                                            <!-- Grupo 2: Objetos rápidos en el .sav -->
+                                            <TextBlock Text="Objetos rápidos en el .sav" FontSize="11.5" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource ColorTextoSuave}" Margin="2,0,0,8"/>
+                                            <Grid Margin="0,0,0,16">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto"/>
+                                                    <RowDefinition Height="Auto"/>
+                                                </Grid.RowDefinitions>
+
+                                                <Button x:Name="BtnEscamasCorazon" Grid.Column="0" Grid.Row="0"
+                                                        Background="{DynamicResource ColorPanelContainerHigh}"
+                                                        BorderBrush="{DynamicResource ColorBordeVariant}" BorderThickness="1"
+                                                        Padding="10,9" FontSize="11.5" Margin="0,0,5,0"
+                                                        Click="BtnEscamasCorazon_Click">
+                                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                        <Viewbox Width="14" Height="14" Margin="0,0,7,0" VerticalAlignment="Center">
+                                                            <Canvas Width="24" Height="24">
+                                                                <Path Data="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7z"
+                                                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                                                      StrokeThickness="1.9" StrokeLineJoin="Round"/>
+                                                            </Canvas>
+                                                        </Viewbox>
+                                                        <TextBlock Text="Escamas Corazón" VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                </Button>
+                                                <Button x:Name="BtnCarameloraros" Grid.Column="1" Grid.Row="0"
+                                                        Background="{DynamicResource ColorPanelContainerHigh}"
+                                                        BorderBrush="{DynamicResource ColorBordeVariant}" BorderThickness="1"
+                                                        Padding="10,9" FontSize="11.5" Margin="5,0,0,0"
+                                                        Click="BtnCarameloraros_Click">
+                                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                        <Viewbox Width="14" Height="14" Margin="0,0,7,0" VerticalAlignment="Center">
+                                                            <Canvas Width="24" Height="24">
+                                                                <Path Data="M12 3l1.9 5.8h6.1l-4.9 3.6 1.9 5.8-5-3.6-5 3.6 1.9-5.8-4.9-3.6h6.1z"
+                                                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                                                      StrokeThickness="1.9" StrokeLineJoin="Round"/>
+                                                            </Canvas>
+                                                        </Viewbox>
+                                                        <TextBlock Text="Carameloraros" VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                </Button>
+                                                <Button x:Name="BtnTutoresGratis" Grid.Column="0" Grid.ColumnSpan="2" Grid.Row="1"
+                                                        Content="🔥  Tutores gratis (Modo Infierno)"
+                                                        ToolTip="Añade 9999 PB y Partes de colores (Roja/Azul/Amarilla/Verde) para que los tutores de movimientos sean gratis en Modo Infierno"
+                                                        Background="#3A1A1A"
+                                                        BorderBrush="#D93829" BorderThickness="1"
+                                                        Foreground="#FFE4E0"
+                                                        Padding="10,9" FontSize="11.5" Margin="0,8,0,0"
+                                                        Visibility="Collapsed"
+                                                        Click="BtnTutoresGratis_Click"/>
                                             </Grid>
 
                                             <!-- Borrar de la biblioteca -->
                                             <Border BorderBrush="{DynamicResource ColorBordeVariant}"
-                                                    BorderThickness="0,1,0,0" Padding="0,10,0,0">
-                                                <Button x:Name="BtnBorrarRom" Content="🗑  Borrar de la biblioteca"
+                                                    BorderThickness="0,1,0,0" Padding="0,12,0,0">
+                                                <Button x:Name="BtnBorrarRom"
                                                         Padding="10,8" FontSize="11.5"
                                                         Foreground="{DynamicResource ColorError}"
                                                         Background="Transparent" BorderBrush="Transparent"
                                                         HorizontalAlignment="Center"
-                                                        Click="BtnBorrarRom_Click"/>
+                                                        Click="BtnBorrarRom_Click">
+                                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                        <Viewbox Width="14" Height="14" Margin="0,0,7,0" VerticalAlignment="Center">
+                                                            <Canvas Width="24" Height="24">
+                                                                <Path Data="M3 6h18 M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6 M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"
+                                                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                                                      StrokeThickness="1.9" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                                            </Canvas>
+                                                        </Viewbox>
+                                                        <TextBlock Text="Borrar de la biblioteca" VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                </Button>
                                             </Border>
                                         </StackPanel>
                                     </Border>
                                 </Grid>
 
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <!-- ─── PÁGINA: TRACKER ─── -->
+                        <ScrollViewer x:Name="PanelTracker" Margin="0,12,0,0" Visibility="Collapsed"
+                                      VerticalScrollBarVisibility="Hidden">
+                            <StackPanel Margin="0,0,4,20">
+                                <!-- Barra unificada: ROM + Caja de cementerio + Acciones + Medallas/Vivos/Bajas/Capturas -->
+                                <Border Background="{DynamicResource ColorPanelContainer}"
+                                        BorderBrush="{DynamicResource ColorBordeVariant}" BorderThickness="1"
+                                        CornerRadius="12" Padding="18,14" Margin="0,0,0,14">
+                                    <StackPanel>
+                                        <!-- Fila superior: selectores y botones de acción -->
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*" MaxWidth="340"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="175"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+
+                                            <TextBlock Grid.Column="0" Text="ROM" FontSize="10.5" FontWeight="Bold"
+                                                       Foreground="{DynamicResource ColorTextoSuave}"
+                                                       VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                            <ComboBox Grid.Column="1" x:Name="CmbTrackerRom"
+                                                      VerticalAlignment="Center" Margin="0,0,18,0"
+                                                      SelectionChanged="CmbTrackerRom_SelectionChanged"/>
+
+                                            <TextBlock Grid.Column="2" Text="CEMENTERIO" FontSize="10.5" FontWeight="Bold"
+                                                       Foreground="{DynamicResource ColorTextoSuave}"
+                                                       VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                            <ComboBox Grid.Column="3" x:Name="CmbTrackerCajaRip"
+                                                      VerticalAlignment="Center"
+                                                      SelectionChanged="CmbTrackerCajaRip_SelectionChanged"/>
+
+                                            <Button Grid.Column="5" x:Name="BtnTrackerSincronizar"
+                                                    VerticalAlignment="Center" Padding="12,8" Margin="12,0,8,0" FontSize="12"
+                                                    Background="{DynamicResource ColorPanelContainerHigh}"
+                                                    BorderBrush="{DynamicResource ColorBordeVariant}" BorderThickness="1"
+                                                    Click="BtnTrackerSincronizar_Click">
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <Viewbox Width="14" Height="14" Margin="0,0,7,0" VerticalAlignment="Center">
+                                                        <Canvas Width="24" Height="24">
+                                                            <Path Data="M21 12a9 9 0 1 1-2.64-6.36L21 8 M21 3v5h-5"
+                                                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                                                  StrokeThickness="2" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                                        </Canvas>
+                                                    </Viewbox>
+                                                    <TextBlock Text="Sincronizar .sav" VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                            </Button>
+                                            <Button Grid.Column="6" x:Name="BtnTrackerRutaFallada"
+                                                    VerticalAlignment="Center" Padding="12,8" FontSize="12"
+                                                    Style="{StaticResource BotonAcento}"
+                                                    Click="BtnTrackerRutaFallada_Click">
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <Viewbox Width="14" Height="14" Margin="0,0,7,0" VerticalAlignment="Center">
+                                                        <Canvas Width="24" Height="24">
+                                                            <Path Data="M12 5v14 M5 12h14"
+                                                                  Stroke="White" StrokeThickness="2.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                                        </Canvas>
+                                                    </Viewbox>
+                                                    <TextBlock Text="Ruta fallada" Foreground="White" VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                            </Button>
+                                        </Grid>
+
+                                        <!-- Separador fino -->
+                                        <Border BorderBrush="{DynamicResource ColorBordeVariant}"
+                                                BorderThickness="0,1,0,0" Margin="0,12,0,11"/>
+
+                                        <!-- Fila inferior: Medallas (8 puntos) + Vivos + Bajas + Capturas -->
+                                        <DockPanel LastChildFill="False">
+                                            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                                                <TextBlock Text="Medallas" FontSize="12" FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource ColorTextoSuave}"
+                                                           VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                                <StackPanel x:Name="PanelTrkMedallasPuntos" Orientation="Horizontal"
+                                                            VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                                <TextBlock x:Name="TxtTrkMedallas" Text="0/8" FontSize="12.5" FontWeight="Bold"
+                                                           Foreground="{DynamicResource ColorAviso}" VerticalAlignment="Center"/>
+                                            </StackPanel>
+
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,22,0">
+                                                    <TextBlock x:Name="TxtTrkVivos" Text="0" FontSize="13.5" FontWeight="Bold"
+                                                               Foreground="{DynamicResource ColorOk}" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                                    <TextBlock Text="Vivos" FontSize="12" Foreground="{DynamicResource ColorTextoSuave}" VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,22,0">
+                                                    <TextBlock x:Name="TxtTrkMuertes" Text="0" FontSize="13.5" FontWeight="Bold"
+                                                               Foreground="{DynamicResource ColorError}" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                                    <TextBlock Text="Bajas" FontSize="12" Foreground="{DynamicResource ColorTextoSuave}" VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <TextBlock x:Name="TxtTrkCapturas" Text="0" FontSize="13.5" FontWeight="Bold"
+                                                               Foreground="{DynamicResource ColorTexto}" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                                    <TextBlock Text="Capturas" FontSize="12" Foreground="{DynamicResource ColorTextoSuave}" VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Sub-pestañas + filtro de búsqueda -->
+                                <DockPanel Margin="0,0,0,12">
+                                    <Border DockPanel.Dock="Right" Background="{DynamicResource ColorPanelContainer}"
+                                            BorderBrush="{DynamicResource ColorBordeVariant}" BorderThickness="1"
+                                            CornerRadius="8" Padding="12,0" Width="252" Height="38" VerticalAlignment="Center">
+                                        <Grid VerticalAlignment="Center">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Viewbox Grid.Column="0" Width="14" Height="14" VerticalAlignment="Center" Margin="0,0,8,0">
+                                                <Canvas Width="24" Height="24">
+                                                    <Path Data="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z M21 21l-4.35-4.35"
+                                                          Stroke="{DynamicResource ColorTextoSuave}" StrokeThickness="2" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                                </Canvas>
+                                            </Viewbox>
+                                            <TextBox Grid.Column="1" x:Name="TxtTrkFiltro" Background="Transparent"
+                                                     BorderThickness="0" Foreground="{DynamicResource ColorTexto}"
+                                                     FontSize="12" VerticalContentAlignment="Center"
+                                                     Padding="2,4,0,4" Margin="0"
+                                                     TextChanged="TxtTrkFiltro_TextChanged"/>
+                                            <TextBlock Grid.Column="1" x:Name="TxtTrkFiltroHint"
+                                                       Text="Filtrar ruta o Pokémon..." FontSize="11.5"
+                                                       Foreground="{DynamicResource ColorTextoSuave}" Opacity="0.72"
+                                                       VerticalAlignment="Center" Margin="2,0,0,0"
+                                                       IsHitTestVisible="False"/>
+                                        </Grid>
+                                    </Border>
+
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button x:Name="BtnTrkTabRutas" Padding="14,8" Margin="0,0,8,0"
+                                                Style="{StaticResource BotonAcento}" Click="BtnTrkTab_Click">
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Viewbox Width="15" Height="15" Margin="0,0,7,0" VerticalAlignment="Center">
+                                                    <Canvas Width="24" Height="24">
+                                                        <Path Data="M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z"
+                                                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                                              StrokeThickness="1.95" StrokeLineJoin="Round"/>
+                                                    </Canvas>
+                                                </Viewbox>
+                                                <TextBlock Text="Rutas y capturas" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Button>
+                                        <Button x:Name="BtnTrkTabMapa" Padding="14,8" Margin="0,0,8,0"
+                                                Click="BtnTrkTab_Click">
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Viewbox Width="15" Height="15" Margin="0,0,7,0" VerticalAlignment="Center">
+                                                    <Canvas Width="24" Height="24">
+                                                        <Path Data="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15 M15 6v15"
+                                                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                                              StrokeThickness="1.9" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                                    </Canvas>
+                                                </Viewbox>
+                                                <TextBlock Text="Mapa regional" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Button>
+                                        <Button x:Name="BtnTrkTabCementerio" Padding="14,8"
+                                                Click="BtnTrkTab_Click">
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Viewbox Width="15" Height="15" Margin="0,0,7,0" VerticalAlignment="Center">
+                                                    <Canvas Width="24" Height="24">
+                                                        <Path Data="M12 2a8 8 0 0 0-8 8c0 2.8 1.5 5.2 3.7 6.6L8 20a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1l.3-3.4A8 8 0 0 0 20 10a8 8 0 0 0-8-8z M10 21v-2 M14 21v-2"
+                                                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                                              StrokeThickness="1.9" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                                        <Ellipse Canvas.Left="7.8" Canvas.Top="9.6" Width="2.8" Height="2.8"
+                                                                 Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                                        <Ellipse Canvas.Left="13.4" Canvas.Top="9.6" Width="2.8" Height="2.8"
+                                                                 Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                                    </Canvas>
+                                                </Viewbox>
+                                                <TextBlock Text="Cementerio" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Button>
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <!-- Vista 1: Rutas y capturas (3 Pokémon por fila) -->
+                                <Border x:Name="PanelTrkRutas" Background="{DynamicResource ColorPanelContainer}"
+                                        BorderBrush="{DynamicResource ColorBordeVariant}" BorderThickness="1"
+                                        CornerRadius="12" Padding="16">
+                                    <StackPanel>
+                                        <TextBlock x:Name="TxtTrkRutasVacio" Visibility="Collapsed"
+                                                   FontSize="12.5" Foreground="{DynamicResource ColorTextoSuave}"
+                                                   Margin="4,4,4,4" TextWrapping="Wrap"/>
+                                        <UniformGrid x:Name="ListaTrkRutas" Columns="3" Margin="-6,0,-6,0"/>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Vista 1b: Mapa interactivo regional -->
+                                <Border x:Name="PanelTrkMapa" Background="{DynamicResource ColorPanelContainer}"
+                                        BorderBrush="{DynamicResource ColorBordeVariant}" BorderThickness="1"
+                                        CornerRadius="12" Padding="16" Visibility="Collapsed">
+                                    <StackPanel>
+                                        <DockPanel Margin="0,0,0,12">
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                                <TextBlock Text="● Vivo" FontSize="11" Foreground="{DynamicResource ColorOk}" Margin="0,0,10,0"/>
+                                                <TextBlock Text="● Caído" FontSize="11" Foreground="{DynamicResource ColorError}" Margin="0,0,10,0"/>
+                                                <TextBlock Text="● Mixto" FontSize="11" Foreground="#F6C85F" Margin="0,0,10,0"/>
+                                                <TextBlock Text="● Fallada" FontSize="11" Foreground="{DynamicResource ColorAviso}" Margin="0,0,10,0"/>
+                                                <TextBlock Text="● Sin visitar" FontSize="11" Foreground="{DynamicResource ColorTextoSuave}"/>
+                                            </StackPanel>
+                                            <StackPanel>
+                                                <TextBlock x:Name="TxtTrkMapaRegion" Text="Mapa de la región" FontSize="15" FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource ColorTexto}"/>
+                                                <TextBlock x:Name="TxtTrkMapaSubtitulo" Text="Haz clic en cualquier ruta o ciudad para ver capturas y bajas."
+                                                           FontSize="11.5" Foreground="{DynamicResource ColorTextoSuave}" Margin="0,2,0,0"/>
+                                            </StackPanel>
+                                        </DockPanel>
+
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="290"/>
+                                            </Grid.ColumnDefinitions>
+
+                                            <StackPanel Grid.Column="0" Margin="0,0,14,0">
+                                                <DockPanel Margin="0,0,0,8">
+                                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                                        <Button x:Name="BtnTrkMapaZoomOut" Content="−" Padding="9,4" FontSize="13" FontWeight="Bold"
+                                                                Margin="0,0,4,0" ToolTip="Alejar" Click="BtnTrkMapaZoomOut_Click"/>
+                                                        <TextBlock x:Name="TxtTrkMapaZoom" Text="100%" FontSize="11.5" FontWeight="SemiBold"
+                                                                   Foreground="{DynamicResource ColorTextoSuave}" VerticalAlignment="Center"
+                                                                   MinWidth="42" TextAlignment="Center"/>
+                                                        <Button x:Name="BtnTrkMapaZoomIn" Content="+" Padding="9,4" FontSize="13" FontWeight="Bold"
+                                                                Margin="4,0,6,0" ToolTip="Acercar" Click="BtnTrkMapaZoomIn_Click"/>
+                                                        <Button x:Name="BtnTrkMapaReset" Content="⟲ Ver todo" Padding="9,4" FontSize="11"
+                                                                ToolTip="Ajustar mapa completo" Click="BtnTrkMapaReset_Click"/>
+                                                    </StackPanel>
+                                                    <WrapPanel x:Name="WrapTrkMapaZonas" VerticalAlignment="Center"/>
+                                                </DockPanel>
+
+                                                <Border x:Name="MarcoTrkMapa" Height="540" ClipToBounds="True"
+                                                        Background="#0B1220" BorderBrush="{DynamicResource ColorBordeVariant}"
+                                                        BorderThickness="1" CornerRadius="10"
+                                                        MouseWheel="MarcoTrkMapa_MouseWheel"
+                                                        MouseLeftButtonDown="MarcoTrkMapa_MouseLeftButtonDown"
+                                                        MouseMove="MarcoTrkMapa_MouseMove"
+                                                        MouseLeftButtonUp="MarcoTrkMapa_MouseLeftButtonUp"
+                                                        SizeChanged="MarcoTrkMapa_SizeChanged">
+                                                    <Canvas x:Name="CanvasTrkMapa" Width="740" Height="444"
+                                                            HorizontalAlignment="Left" VerticalAlignment="Top">
+                                                        <Canvas.RenderTransform>
+                                                            <TransformGroup>
+                                                                <ScaleTransform x:Name="MapaScaleTransform" ScaleX="1" ScaleY="1"/>
+                                                                <TranslateTransform x:Name="MapaTranslateTransform" X="0" Y="0"/>
+                                                            </TransformGroup>
+                                                        </Canvas.RenderTransform>
+                                                    </Canvas>
+                                                </Border>
+                                                <TextBlock Text="Rueda del ratón para ampliar · Arrastra para mover · Pulsa una isla o ruta para ver detalles"
+                                                           FontSize="10.5" Foreground="{DynamicResource ColorTextoSuave}" Margin="2,6,0,0"/>
+                                                <TextBlock Text="Otras zonas / regalos fuera del mapa:" FontSize="11" FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource ColorTextoSuave}" Margin="2,10,0,6"/>
+                                                <WrapPanel x:Name="WrapTrkMapaOtrasZonas"/>
+                                            </StackPanel>
+
+                                            <Border Grid.Column="1" Background="{DynamicResource ColorPanelContainerHigh}"
+                                                    BorderBrush="{DynamicResource ColorBordeVariant}" BorderThickness="1"
+                                                    CornerRadius="10" Padding="14">
+                                                <DockPanel LastChildFill="True">
+                                                    <Button DockPanel.Dock="Bottom" x:Name="BtnTrkMapaMarcarFallada"
+                                                            Content="❌  Marcar esta ruta como fallada"
+                                                            Padding="10,7" FontSize="11.5" Margin="0,10,0,0"
+                                                            Background="{DynamicResource ColorPanelContainer}"
+                                                            BorderBrush="{DynamicResource ColorBordeVariant}" BorderThickness="1"
+                                                            Visibility="Collapsed" Click="BtnTrkMapaMarcarFallada_Click"/>
+                                                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                                                        <TextBlock x:Name="TxtTrkMapaDetalleTitulo" Text="Selecciona una ruta"
+                                                                   FontSize="14.5" FontWeight="SemiBold" TextWrapping="Wrap"
+                                                                   Foreground="{DynamicResource ColorTexto}"/>
+                                                        <TextBlock x:Name="TxtTrkMapaDetalleSubtitulo"
+                                                                   Text="Pulsa un punto del mapa para inspeccionar sus Pokémon vivos y caídos."
+                                                                   FontSize="11.5" TextWrapping="Wrap"
+                                                                   Foreground="{DynamicResource ColorTextoSuave}" Margin="0,3,0,0"/>
+                                                    </StackPanel>
+                                                    <ScrollViewer VerticalScrollBarVisibility="Hidden" MaxHeight="330">
+                                                        <StackPanel x:Name="ListaTrkMapaDetalle"/>
+                                                    </ScrollViewer>
+                                                </DockPanel>
+                                            </Border>
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Vista 2: Cementerio (3 tarjetas por fila) -->
+                                <Border x:Name="PanelTrkCementerio" Background="{DynamicResource ColorPanelContainer}"
+                                        BorderBrush="{DynamicResource ColorBordeVariant}" BorderThickness="1"
+                                        CornerRadius="12" Padding="16" Visibility="Collapsed">
+                                    <StackPanel>
+                                        <DockPanel Margin="2,0,2,12">
+                                            <TextBlock DockPanel.Dock="Right" x:Name="TxtTrkCementerioCount" Text=""
+                                                       FontSize="12" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource ColorError}" VerticalAlignment="Center"/>
+                                            <StackPanel>
+                                                <TextBlock Text="Cementerio de la partida" FontSize="15" FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource ColorTexto}"/>
+                                                <TextBlock Text="Pokémon caídos sincronizados con tu archivo .sav"
+                                                           FontSize="11.5" Foreground="{DynamicResource ColorTextoSuave}" Margin="0,2,0,0"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                        <TextBlock x:Name="TxtTrkCementerioVacio" Visibility="Collapsed"
+                                                   FontSize="12.5" Foreground="{DynamicResource ColorTextoSuave}"
+                                                   Margin="4,4,4,4" TextWrapping="Wrap"/>
+                                        <UniformGrid x:Name="ListaTrkCementerio" Columns="3" Margin="-6,0,-6,0"/>
+                                    </StackPanel>
+                                </Border>
                             </StackPanel>
                         </ScrollViewer>
 

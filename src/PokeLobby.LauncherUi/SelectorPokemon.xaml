@@ -23,7 +23,7 @@
                         Padding="22,8" IsEnabled="False" Click="Aceptar_Click"/>
             </StackPanel>
 
-            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <ScrollViewer VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel>
                     <TextBlock Text="EQUIPO" Style="{StaticResource TituloSeccion}"/>
                     <UniformGrid x:Name="GridEquipo" Columns="6" Margin="0,0,0,8"/>

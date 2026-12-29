@@ -212,25 +212,22 @@ public static class EmuladorSwitch
 {
     public const string ArgumentosPorDefecto = PokeLobby.PokeLocke.EmuladorSwitchConfig.ArgumentosPorDefecto;
 
-    public static string Ruta { get; private set; } = "";
-    public static string Argumentos { get; private set; } = ArgumentosPorDefecto;
+    public static string Ruta => PokeLobby.PokeLocke.EmuladorSwitchConfig.RutaActual;
+    public static string Argumentos => PokeLobby.PokeLocke.EmuladorSwitchConfig.ArgumentosActuales;
 
     public static bool EsElLauncher(string? ruta) => PokeLobby.PokeLocke.EmuladorSwitchConfig.EsElLauncher(ruta);
 
     public static void Cargar(string ruta, string argumentos)
-    {
-        Ruta = PokeLobby.PokeLocke.EmuladorSwitchConfig.NormalizarRuta(ruta);
-        Argumentos = PokeLobby.PokeLocke.EmuladorSwitchConfig.NormalizarArgumentos(argumentos);
-    }
+        => PokeLobby.PokeLocke.EmuladorSwitchConfig.CargarSesion(ruta, argumentos);
 
-    public static void GuardarRuta(string ruta) => Ruta = PokeLobby.PokeLocke.EmuladorSwitchConfig.NormalizarRuta(ruta);
+    public static void GuardarRuta(string ruta) => PokeLobby.PokeLocke.EmuladorSwitchConfig.GuardarRutaSesion(ruta);
     public static void GuardarArgumentos(string argumentos)
-        => Argumentos = PokeLobby.PokeLocke.EmuladorSwitchConfig.NormalizarArgumentos(argumentos);
+        => PokeLobby.PokeLocke.EmuladorSwitchConfig.GuardarArgumentosSesion(argumentos);
 
     public static string ConstruirArgumentos(string rom, string? plantilla = null)
         => PokeLobby.PokeLocke.EmuladorSwitchConfig.ConstruirArgumentos(rom, plantilla ?? Argumentos);
 
-    public static bool Configurado => PokeLobby.PokeLocke.EmuladorSwitchConfig.Configurado(Ruta);
+    public static bool Configurado => PokeLobby.PokeLocke.EmuladorSwitchConfig.EstaConfigurado;
 }
 
 /// <summary>
@@ -241,25 +238,22 @@ public static class Emulador3DS
 {
     public const string ArgumentosPorDefecto = PokeLobby.PokeLocke.Emulador3DSConfig.ArgumentosPorDefecto;
 
-    public static string Ruta { get; private set; } = "";
-    public static string Argumentos { get; private set; } = ArgumentosPorDefecto;
+    public static string Ruta => PokeLobby.PokeLocke.Emulador3DSConfig.RutaActual;
+    public static string Argumentos => PokeLobby.PokeLocke.Emulador3DSConfig.ArgumentosActuales;
 
     public static bool EsElLauncher(string? ruta) => PokeLobby.PokeLocke.Emulador3DSConfig.EsElLauncher(ruta);
 
     public static void Cargar(string ruta, string argumentos)
-    {
-        Ruta = PokeLobby.PokeLocke.Emulador3DSConfig.NormalizarRuta(ruta);
-        Argumentos = PokeLobby.PokeLocke.Emulador3DSConfig.NormalizarArgumentos(argumentos);
-    }
+        => PokeLobby.PokeLocke.Emulador3DSConfig.CargarSesion(ruta, argumentos);
 
-    public static void GuardarRuta(string ruta) => Ruta = PokeLobby.PokeLocke.Emulador3DSConfig.NormalizarRuta(ruta);
+    public static void GuardarRuta(string ruta) => PokeLobby.PokeLocke.Emulador3DSConfig.GuardarRutaSesion(ruta);
     public static void GuardarArgumentos(string argumentos)
-        => Argumentos = PokeLobby.PokeLocke.Emulador3DSConfig.NormalizarArgumentos(argumentos);
+        => PokeLobby.PokeLocke.Emulador3DSConfig.GuardarArgumentosSesion(argumentos);
 
     public static string ConstruirArgumentos(string rom, string? plantilla = null)
         => PokeLobby.PokeLocke.Emulador3DSConfig.ConstruirArgumentos(rom, plantilla ?? Argumentos);
 
-    public static bool Configurado => PokeLobby.PokeLocke.Emulador3DSConfig.Configurado(Ruta);
+    public static bool Configurado => PokeLobby.PokeLocke.Emulador3DSConfig.EstaConfigurado;
 }
 
 /// <summary>Detección de consola por extensión (delega en la lógica pura testeable).</summary>

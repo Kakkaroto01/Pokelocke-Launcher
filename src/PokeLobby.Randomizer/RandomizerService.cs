@@ -107,7 +107,7 @@ public sealed class RandomizerService
             CreateNoWindow = true,
         };
 
-        var proceso = Process.Start(psi)
+        using var proceso = Process.Start(psi)
             ?? throw new InvalidOperationException("EXCEPCIÓN al arrancar Java.");
 
         var tareaSalida = proceso.StandardOutput.ReadToEndAsync(ct);
@@ -175,23 +175,46 @@ public sealed class RandomizerService
     /// después de randomizar, para que ningún otro ajuste de nivel lo sobrescriba.
     /// </summary>
     public Task<ResultadoRandomizacion> ForzarCampeonYAltoMandoNivel100Async(string rom, CancellationToken ct = default)
-        => EjecutarAyudanteAsync(rom, "champions", 0, ct);
+        => EjecutarAyudanteAsync(rom, "champions", 0, null, ct);
 
-    private async Task<ResultadoRandomizacion> EjecutarAyudanteAsync(string rom, string modo, int valor, CancellationToken ct)
+    /// <summary>
+    /// Equipa Megapiedras (u Orbes Primigenios / Ascenso Draco en ORAS/Gen7) a cualquier entrenador
+    /// que no tenga ya Mega Evolución y cuente con un Pokémon elegible a partir del nivel mínimo.
+    /// </summary>
+    public Task<ResultadoRandomizacion> ActivarMegasEntrenadoresAsync(
+        string rom, int nivelMinimo = 0, int probabilidad = 100, CancellationToken ct = default)
+        => EjecutarAyudanteAsync(rom, "megas", nivelMinimo, probabilidad, ct);
+
+    /// <summary>
+    /// Aplica el modo Dificultad Infierno a los entrenadores de la ROM (Gen 2–7): movimientos por tramos
+    /// (4º Gimnasio / 6º Gimnasio / Liga), objetos competitivos, habilidades sinérgicas e IVs mejorados.
+    /// </summary>
+    public Task<ResultadoRandomizacion> AplicarDificultadInfiernoAsync(string rom, CancellationToken ct = default)
+        => EjecutarAyudanteAsync(rom, "inferno", 0, null, ct);
+
+    private Task<ResultadoRandomizacion> EjecutarAyudanteAsync(string rom, string modo, int valor, CancellationToken ct)
+        => EjecutarAyudanteAsync(rom, modo, valor, null, ct);
+
+    private async Task<ResultadoRandomizacion> EjecutarAyudanteAsync(string rom, string modo, int valor, int? valorExtra, CancellationToken ct)
     {
         var java = ResolverJava();
         var jar = Path.GetFullPath(RutaJar);
+        var dirBridgePropio = Path.Combine(AppContext.BaseDirectory, "bridge");
         var dirBridge = Path.GetFullPath(DirBridge);
+        var classpath = Directory.Exists(dirBridgePropio)
+            ? $"{dirBridgePropio};{jar};{dirBridge}"
+            : $"{jar};{dirBridge}";
+        var argsExtra = valorExtra.HasValue ? $" {valorExtra.Value}" : "";
         var psi = new ProcessStartInfo(Path.GetFullPath(java))
         {
-            Arguments = $"-cp \"{jar};{dirBridge}\" LevelToolsBridge \"{Path.GetFullPath(rom)}\" {modo} {valor}",
+            Arguments = $"-cp \"{classpath}\" LevelToolsBridge \"{Path.GetFullPath(rom)}\" {modo} {valor}{argsExtra}",
             WorkingDirectory = Path.GetFullPath(DirRandomizer),
             UseShellExecute = false,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             CreateNoWindow = true,
         };
-        var proceso = Process.Start(psi) ?? throw new InvalidOperationException("No se pudo arrancar Java (niveles).");
+        using var proceso = Process.Start(psi) ?? throw new InvalidOperationException("No se pudo arrancar Java (herramientas).");
         var tareaSalida = proceso.StandardOutput.ReadToEndAsync(ct);
         var tareaError = proceso.StandardError.ReadToEndAsync(ct);
         try { await proceso.WaitForExitAsync(ct); }
@@ -200,6 +223,18 @@ public sealed class RandomizerService
         var salidaError = await tareaError;
         var exitCode = proceso.ExitCode;
         var ok = exitCode == 0 && salida.Contains("SUCCESS", StringComparison.Ordinal);
-        return new ResultadoRandomizacion(exitCode, ok ? "Niveles aplicados" : $"error aplicando niveles (exit {exitCode})", salida, salidaError, ok);
+        var msgOk = modo switch
+        {
+            "megas" => "Megas de entrenadores aplicadas",
+            "inferno" => "Dificultad Infierno aplicada",
+            _ => "Niveles aplicados",
+        };
+        var msgErr = modo switch
+        {
+            "megas" => $"error aplicando megas (exit {exitCode})",
+            "inferno" => $"error aplicando Dificultad Infierno (exit {exitCode})",
+            _ => $"error aplicando niveles (exit {exitCode})",
+        };
+        return new ResultadoRandomizacion(exitCode, ok ? msgOk : msgErr, salida, salidaError, ok);
     }
 }

@@ -220,11 +220,26 @@ public static class Ayuda
 public sealed class FakeFirebase : IColaFirebase
 {
     public Dictionary<string, AccionLauncher> Cola { get; } = new();
+    public Dictionary<string, Dictionary<string, AccionLauncher>> ColasPorJugador { get; } = new(StringComparer.OrdinalIgnoreCase);
+    public Dictionary<string, RosterSnapshot> Snapshots { get; } = new(StringComparer.OrdinalIgnoreCase);
+    public Dictionary<string, PokemonLocks> Bloqueos { get; } = new(StringComparer.OrdinalIgnoreCase);
+    public List<string> Jugadores { get; } = [];
     public List<(string Id, string Status, string Msg)> Resultados { get; } = new();
     public List<string> Reclamadas { get; } = [];
     public List<string> DevueltasAPendiente { get; } = [];
     public bool RechazarClaim { get; set; }
     public Action<string>? Registro { get; set; }
+
+    private Dictionary<string, AccionLauncher> ColaDe(string playerTag)
+    {
+        if (ColasPorJugador.Count > 0)
+        {
+            if (!ColasPorJugador.TryGetValue(playerTag, out var c))
+                ColasPorJugador[playerTag] = c = new();
+            return c;
+        }
+        return Cola;
+    }
 
     public FakeFirebase Cargar(string json)
     {
@@ -239,11 +254,24 @@ public sealed class FakeFirebase : IColaFirebase
         return this;
     }
 
+    public FakeFirebase AgregarPara(string playerTag, string id, AccionLauncher accion)
+    {
+        if (!ColasPorJugador.TryGetValue(playerTag, out var c))
+            ColasPorJugador[playerTag] = c = new();
+        c[id] = accion;
+        if (!Jugadores.Contains(playerTag, StringComparer.OrdinalIgnoreCase))
+            Jugadores.Add(playerTag);
+        return this;
+    }
+
     public Task<Dictionary<string, AccionLauncher>> LeerColaAsync(string lockeId, string playerTag, CancellationToken ct = default)
-        => Task.FromResult(new Dictionary<string, AccionLauncher>(Cola));
+        => Task.FromResult(new Dictionary<string, AccionLauncher>(ColaDe(playerTag)));
 
     public Task<(AccionLauncher? Accion, string? ETag)> LeerAccionAsync(string lockeId, string playerTag, string actionId, CancellationToken ct = default)
-        => Task.FromResult((Cola.TryGetValue(actionId, out var a) ? a : null, $"\"etag-{actionId}\""));
+    {
+        var c = ColaDe(playerTag);
+        return Task.FromResult((c.TryGetValue(actionId, out var a) ? a : null, $"\"etag-{actionId}\""));
+    }
 
     public Task<bool> ReclamarAccionAsync(string lockeId, string playerTag, string actionId, AccionLauncher accion, CancellationToken ct = default)
     {
@@ -258,7 +286,7 @@ public sealed class FakeFirebase : IColaFirebase
     public Task MarcarResultadoAsync(string lockeId, string playerTag, string actionId, string status, string resultMessage, string? errorMessage = null, CancellationToken ct = default)
     {
         Resultados.Add((actionId, status, resultMessage));
-        if (Cola.TryGetValue(actionId, out var a))
+        if (ColaDe(playerTag).TryGetValue(actionId, out var a))
         {
             a.Status = status;
             a.ResultMessage = resultMessage;
@@ -270,12 +298,33 @@ public sealed class FakeFirebase : IColaFirebase
     public Task DevolverAPendienteAsync(string lockeId, string playerTag, string actionId, string motivo, CancellationToken ct = default)
     {
         DevueltasAPendiente.Add(actionId);
-        if (Cola.TryGetValue(actionId, out var a))
+        if (ColaDe(playerTag).TryGetValue(actionId, out var a))
         {
             a.Status = AccionEstado.Pendiente;
             a.ClaimedAt = null;
             a.ClaimedBy = null;
         }
+        return Task.CompletedTask;
+    }
+
+    public Task<List<string>> ListarJugadoresLockeAsync(string lockeId, CancellationToken ct = default)
+        => Task.FromResult(new List<string>(Jugadores));
+
+    public Task<RosterSnapshot?> LeerRosterSnapshotAsync(string lockeId, string playerTag, CancellationToken ct = default)
+        => Task.FromResult(Snapshots.TryGetValue(playerTag, out var s) ? s : null);
+
+    public Task<PokemonLocks?> LeerBloqueosAsync(string lockeId, string playerTag, CancellationToken ct = default)
+        => Task.FromResult(Bloqueos.TryGetValue(playerTag, out var b) ? b : null);
+
+    public Task GuardarBloqueosAsync(string lockeId, string playerTag, PokemonLocks bloqueos, CancellationToken ct = default)
+    {
+        Bloqueos[playerTag] = bloqueos;
+        return Task.CompletedTask;
+    }
+
+    public Task EncolarAccionAsync(string lockeId, string targetPlayerTag, string actionId, AccionLauncher accion, CancellationToken ct = default)
+    {
+        AgregarPara(targetPlayerTag, actionId, accion);
         return Task.CompletedTask;
     }
 }

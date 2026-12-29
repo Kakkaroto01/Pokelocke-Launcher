@@ -101,6 +101,10 @@ public sealed class SaveWatcher : IDisposable
 
     private void Procesar(string ruta)
     {
+        lock (_gate)
+        {
+            if (_pendientes.Remove(ruta, out var t)) t.Dispose();
+        }
         try
         {
             string hash;
@@ -142,6 +146,14 @@ public sealed class SaveWatcher : IDisposable
             }
             GuardadoCambiado?.Invoke(this, new SaveChange(ruta, hash, largo, ticks, motivo, resumen));
         }
+        catch (FileNotFoundException)
+        {
+            // el archivo fue borrado o movido: no reintentar
+        }
+        catch (DirectoryNotFoundException)
+        {
+            // la carpeta fue borrada o movida: no reintentar
+        }
         catch (IOException)
         {
             Programar(ruta); // el emulador sigue escribiendo el archivo; reintentar
@@ -151,6 +163,13 @@ public sealed class SaveWatcher : IDisposable
             // sin permisos: no reintentar
         }
     }
+
+    internal int PendientesCountForTest()
+    {
+        lock (_gate) return _pendientes.Count;
+    }
+
+    internal void ProcesarParaTest(string ruta) => Procesar(ruta);
 
     public void Dispose()
     {

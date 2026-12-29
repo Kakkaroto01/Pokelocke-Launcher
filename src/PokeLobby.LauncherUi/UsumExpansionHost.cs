@@ -71,6 +71,26 @@ internal static class UsumExpansionHost
         return ((Dictionary<string, object?>, int)?)m.Invoke(null, [rutaSave]);
     }
 
+    public static RosterSnapshot? ConstruirRosterSnapshot(string vendorDir, string rutaSave, string gameName)
+    {
+        var engine = AsegurarMotor(vendorDir);
+        var m = engine.GetMethod("ConstruirRosterSnapshotJson", BindingFlags.Public | BindingFlags.Static)!;
+        var json = (string?)m.Invoke(null, [rutaSave, gameName]);
+        return string.IsNullOrWhiteSpace(json) ? null : JsonSerializer.Deserialize<RosterSnapshot>(json, JsonOpts);
+    }
+
+    public static (TrackerRun Run, TrackerDiff Diff)? SincronizarTracker(string vendorDir, string rutaSave, TrackerRun run)
+    {
+        var engine = AsegurarMotor(vendorDir);
+        var m = engine.GetMethod("SincronizarTrackerJson", BindingFlags.Public | BindingFlags.Static)!;
+        var runJson = JsonSerializer.Serialize(run, JsonOpts);
+        var res = ((string RunJson, string DiffJson)?)m.Invoke(null, [rutaSave, runJson]);
+        if (res is null) return null;
+        var actualizado = JsonSerializer.Deserialize<TrackerRun>(res.Value.RunJson, JsonOpts) ?? run;
+        var diff = JsonSerializer.Deserialize<TrackerDiff>(res.Value.DiffJson, JsonOpts) ?? new TrackerDiff();
+        return (actualizado, diff);
+    }
+
     public static string? ExtraerEquipoHofJson(string vendorDir, string rutaSave, string lockeId)
     {
         var engine = AsegurarMotor(vendorDir);
@@ -102,8 +122,12 @@ internal static class UsumExpansionHost
         RomEntry rom,
         Func<bool> emuladorAbierto,
         Action<string>? alProgresar,
-        Func<string, List<(int PartyIndex, int Box, int Slot, ushort Species, string Nombre, int Nivel, bool Shiny, bool Debilitado, string Etiqueta, string Tooltip)>, (int PartyIndex, int Box, int Slot)?>? pedirObjetivo,
+        Func<string, List<(int PartyIndex, int Box, int Slot, ushort Species, string Nombre, int Nivel, bool Shiny, bool Debilitado, string Etiqueta, string Tooltip, bool Bloqueado, string? MotivoBloqueo)>, (int PartyIndex, int Box, int Slot)?>? pedirObjetivo,
+        Func<string, List<(uint Pid, int PartyIndex, int Box, int Slot, ushort Species, string Nombre, int Nivel, bool Shiny, bool Debilitado, string Etiqueta, bool Bloqueado, string? MotivoBloqueo)>, (int PartyIndex, int Box, int Slot)?>? pedirObjetivoRival,
+        Func<string, int?>? pedirNaturaleza,
+        Func<string, IReadOnlyList<string>, string?>? pedirRival,
         Func<string, Dictionary<string, int>?>? pedirRepartoEvs,
+        Func<string, int, int[], Dictionary<string, int>?>? pedirAdicionEvs,
         Func<string, ushort, ushort?>? pedirMovimiento,
         Func<string, IReadOnlyList<ushort>, int?>? pedirMovimientoReemplazo,
         Func<string, IReadOnlyList<ushort>, ushort?>? pedirMovimientoDeLista,
@@ -145,6 +169,33 @@ internal static class UsumExpansionHost
             (lId, pTag, actId, motivo, token) =>
                 firebase.DevolverAPendienteAsync(lId, pTag, actId, motivo, token);
 
+        Func<string, CancellationToken, Task<List<string>>> listarJugadoresLocke =
+            (lId, token) => firebase.ListarJugadoresLockeAsync(lId, token);
+
+        Func<string, string, CancellationToken, Task<string?>> leerRosterSnapshotJson = async (lId, pTag, token) =>
+        {
+            var snap = await firebase.LeerRosterSnapshotAsync(lId, pTag, token);
+            return snap is null ? null : JsonSerializer.Serialize(snap, JsonOpts);
+        };
+
+        Func<string, string, CancellationToken, Task<string?>> leerBloqueosJson = async (lId, pTag, token) =>
+        {
+            var locks = await firebase.LeerBloqueosAsync(lId, pTag, token);
+            return locks is null ? null : JsonSerializer.Serialize(locks, JsonOpts);
+        };
+
+        Func<string, string, string, CancellationToken, Task> guardarBloqueosJson = (lId, pTag, json, token) =>
+        {
+            var locks = JsonSerializer.Deserialize<PokemonLocks>(json, JsonOpts) ?? new PokemonLocks();
+            return firebase.GuardarBloqueosAsync(lId, pTag, locks, token);
+        };
+
+        Func<string, string, string, string, CancellationToken, Task> encolarAccionJson = (lId, targetTag, actId, accJson, token) =>
+        {
+            var acc = JsonSerializer.Deserialize<AccionLauncher>(accJson, JsonOpts) ?? new AccionLauncher();
+            return firebase.EncolarAccionAsync(lId, targetTag, actId, acc, token);
+        };
+
         var task = (Task<List<(string ActionId, string Estado, string ResultMessage, string? ErrorMessage)>>)m.Invoke(null,
         [
             lockeId,
@@ -162,8 +213,17 @@ internal static class UsumExpansionHost
             reclamarAccionJson,
             marcarResultado,
             devolverAPendiente,
+            listarJugadoresLocke,
+            leerRosterSnapshotJson,
+            leerBloqueosJson,
+            guardarBloqueosJson,
+            encolarAccionJson,
             pedirObjetivo,
+            pedirObjetivoRival,
+            pedirNaturaleza,
+            pedirRival,
             pedirRepartoEvs,
+            pedirAdicionEvs,
             pedirMovimiento,
             pedirMovimientoReemplazo,
             pedirMovimientoDeLista,

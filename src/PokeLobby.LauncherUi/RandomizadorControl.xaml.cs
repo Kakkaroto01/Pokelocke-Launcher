@@ -63,6 +63,8 @@ public partial class RandomizadorControl : UserControl
         ["trainers.legendPerTeam"] = (0, 6, "", ""),
         ["trainers.legendMinPerTeam"] = (0, 6, "", ""),
         ["trainers.leagueUniqueCount"] = (0, 6, "", ""),
+        ["mega.nivelMinimo"] = (0, 100, "Nv. ", ""),
+        ["mega.probabilidad"] = (1, 100, "", "%"),
         ["basestats.updateGenerationTo"] = (0, 9, "Gen ", ""),
         ["movedata.updateGenerationTo"] = (0, 9, "Gen ", ""),
     };
@@ -190,11 +192,121 @@ public partial class RandomizadorControl : UserControl
         new("Pokémon Salvajes",       ["wild", "totems"]),
         new("Entrenadores",           ["trainers"]),
         new("Objetos",                ["fielditems", "shops", "pickup"]),
-        new("Miscelánea",             ["misc", "liga"]),
+        new("Miscelánea",             ["misc", "liga", "mega"]),
     ];
+
+    private CategoriaGrupo? _grupoActual;
+    private readonly Dictionary<string, string?> _backupAntesInfierno = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly string[] ClavesAutoInfierno =
+    [
+        "types.mod",
+        "abilities.mod",
+        "abilities.banBad",
+        "abilities.banNegative",
+        "abilities.allowWonderGuard",
+        "abilities.ensureTwo",
+        "basestats.mod",
+        "basestats.standardizeExpCurves",
+        "basestats.expCurveTarget",
+        "basestats.expCurveSpeed",
+        "evolutions.mod",
+        "evolutions.changeImpossible",
+        "evolutions.maxLevel",
+        "evolutions.tradeLevel",
+        "evolutions.makeEasier",
+        "evolutions.removeTimeBased",
+        "starters.mod",
+        "starters.randomizeHeldItems",
+        "starters.banBadItems",
+        "trades.mod",
+        "statics.mod",
+        "statics.randomize600BST",
+        "movedata.randomizePower",
+        "movedata.randomizeAccuracy",
+        "movedata.randomizePP",
+        "movedata.randomizeCategory",
+        "movedata.randomizeTypes",
+        "movesets.mod",
+        "tmcompat.fullHMCompat",
+        "tmcompat.mod",
+        "tmcompat.followEvolutions",
+        "tmmoves.mod",
+        "tutormoves.mod",
+        "tutormoves.noGameBreaking",
+        "tutorcompat.mod",
+        "wild.mod",
+        "wild.percentageLevelModifier",
+        "wild.levelModifierValue",
+        "wild.useMinimumCatchRate",
+        "wild.minimumCatchRateLevel",
+        "wild.shinyChanceOneIn",
+        "wild.randomizeHeldItems",
+        "wild.banBadItems",
+        "wild.blockLegendaries",
+        "totems.mod",
+        "totems.allyMod",
+        "totems.auraMod",
+        "pickup.mod",
+        "pickup.banBadItems",
+        "fielditems.mod",
+        "fielditems.banBadItems",
+        "shops.mod",
+        "shops.banBadItems",
+        "mega.todosEntrenadores",
+        "mega.nivelMinimo",
+        "mega.probabilidad",
+        "liga.nivel100",
+        "trainers.mod",
+        "trainers.forceFullyEvolved",
+        "trainers.forceFullyEvolvedLevel",
+        "trainers.levelModified",
+        "trainers.levelModifier",
+        "trainers.additionalBoss",
+        "trainers.additionalImportant",
+        "trainers.additionalRegular",
+        "trainers.doubleBattleChanceBoss",
+        "trainers.doubleBattleChanceImportant",
+        "trainers.doubleBattleChanceRegular",
+    ];
+    private static readonly HashSet<string> ClavesOcultasSiempre = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "misc.dificultadInfierno",
+    };
+    private static readonly HashSet<string> ClavesOcultasEnInfierno = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "trainers.betterMovesets",
+        "trainers.movesetForceGoodDamaging",
+        "trainers.movesetForceGoodDamagingPercent",
+        "trainers.similarStrength",
+        "trainers.blockLegendaries",
+        "trainers.legendPerTeam",
+        "trainers.legendMinPerTeam",
+        "trainers.forceFullyEvolved",
+        "trainers.forceFullyEvolvedLevel",
+        "trainers.heldItemsBoss",
+        "trainers.heldItemsImportant",
+        "trainers.heldItemsRegular",
+        "trainers.heldItemsConsumableOnly",
+        "trainers.heldItemsSensible",
+        "trainers.heldItemsHighestLevelOnly",
+        "trainers.equiposParejos",
+        "trainers.campeonMasFuerte",
+        "trainers.dificultadProgresiva",
+        "trainers.megasALaAltura",
+        "trainers.forceMegaChampion",
+        "trainers.forceMegaEliteFour",
+        "trainers.forceMegaGymLeaders",
+        "trainers.forceMegaRivals",
+        "trainers.swapMegaEvolvables",
+        "trainers.levelModified",
+        "trainers.levelModifier",
+    };
+
+    private bool EsModoInfierno => string.Equals(_settings.Get("misc.dificultadInfierno"), "true", StringComparison.OrdinalIgnoreCase);
 
     private void LlenarCategorias()
     {
+        ActualizarEstiloSelectorInfierno();
         var gruposPresentes = _settings.Valores.Keys
             .Select(k => k.Split('.')[0])
             .Distinct(StringComparer.OrdinalIgnoreCase)
@@ -237,9 +349,25 @@ public partial class RandomizadorControl : UserControl
 
     private void MostrarCategoria(CategoriaGrupo grupo)
     {
+        _grupoActual = grupo;
+        var infierno = EsModoInfierno;
+        if (BorderTabsCategorias is not null)
+            BorderTabsCategorias.Visibility = infierno ? Visibility.Collapsed : Visibility.Visible;
+        if (CmbPresetVendor is not null)
+            CmbPresetVendor.IsEnabled = !infierno;
+
+        if (infierno)
+        {
+            PanelOpciones.Children.Clear();
+            _controles.Clear();
+            PanelOpciones.Children.Add(CrearFichaResumenInfierno());
+            return;
+        }
+
         var opciones = _settings.Valores
             .Where(kv => grupo.Prefijos.Any(p => kv.Key.StartsWith(p + ".", StringComparison.OrdinalIgnoreCase)))
             .Where(kv => !ClavesObsoletas.Contains(kv.Key))
+            .Where(kv => !ClavesOcultasSiempre.Contains(kv.Key))
             .OrderBy(kv => kv.Key, StringComparer.OrdinalIgnoreCase)
             .ToList();
 
@@ -248,12 +376,15 @@ public partial class RandomizadorControl : UserControl
 
         if (opciones.Count == 0)
         {
-            PanelOpciones.Children.Add(new TextBlock
+            if (!(infierno && grupo.Titulo == "Entrenadores"))
             {
-                Text = "No hay opciones que mostrar con el filtro actual.",
-                Foreground = Recurso("ColorTextoSuave", Brushes.Gray),
-                Margin = new Thickness(4, 8, 0, 0),
-            });
+                PanelOpciones.Children.Add(new TextBlock
+                {
+                    Text = "No hay opciones que mostrar con el filtro actual.",
+                    Foreground = Recurso("ColorTextoSuave", Brushes.Gray),
+                    Margin = new Thickness(4, 8, 0, 0),
+                });
+            }
             return;
         }
 
@@ -410,6 +541,7 @@ public partial class RandomizadorControl : UserControl
             "pickup" => "Recogida",
             "misc" => "Varios",
             "liga" => "Liga",
+            "mega" => "Mega Evolución (Entrenadores)",
             _ => primerSegmento switch
             {
                 "mod" => "Modo",
@@ -489,12 +621,13 @@ public partial class RandomizadorControl : UserControl
             "pickup" => subseccion == "Recogida" ? 3 : 99,
 
             // ── Miscelánea ──
+            "liga" => subseccion == "Liga" ? 1 : 99,
+            "mega" => subseccion == "Mega Evolución (Entrenadores)" ? 2 : 99,
             "misc" => subseccion switch
             {
-                "Varios" => 1,
+                "Varios" => 3,
                 _ => 99,
             },
-            "liga" => subseccion == "Liga" ? 1 : 99,
 
             _ => 99,
         };
@@ -733,6 +866,30 @@ public partial class RandomizadorControl : UserControl
             }, 2, 12);
             Agregar(stack, Opcion("basestats.updateGenerationTo"), 12);
 
+            tarjeta.Child = stack;
+            return tarjeta;
+        }
+
+        // ── Mega Evolución en entrenadores (Miscelánea): casilla arriba + nivel mínimo y probabilidad lado a lado ──
+        if (prefijoReal.Equals("mega", StringComparison.OrdinalIgnoreCase))
+        {
+            AgregarChecks(stack, new[] { "mega.todosEntrenadores" }, 1, 0);
+            var filaMega = FilaHorizontal(
+                Opcion("mega.nivelMinimo"),
+                Opcion("mega.probabilidad"));
+            if (filaMega is not null)
+            {
+                filaMega.Margin = new Thickness(0, 10, 0, 0);
+                stack.Children.Add(filaMega);
+            }
+            stack.Children.Add(new TextBlock
+            {
+                Text = "Solo en Gen 6 (XY/ORAS) y Gen 7 (SM/USUM). Nivel mínimo 0 = automático según el juego (4º Gimnasio XY, 6º Gimnasio ORAS, Liga SM/USUM). Garantiza Mega en Líderes, Alto Mando, Campeón, Rivales y Jefes villanos; en entrenadores normales equipa Megapiedra/Orbe/Ascenso Draco si ya tienen Pokémon elegible.",
+                FontSize = 11.5,
+                TextWrapping = TextWrapping.Wrap,
+                Foreground = Recurso("ColorTextoSuave", Brushes.Gray),
+                Margin = new Thickness(0, 8, 0, 0),
+            });
             tarjeta.Child = stack;
             return tarjeta;
         }
@@ -1198,7 +1355,7 @@ public partial class RandomizadorControl : UserControl
             if (nivelCaptura.Count > 0)
             {
                 var panelNivel = CrearComboNivelCaptura(nivelCaptura[0].clave, nivelCaptura[0].valor);
-                panelNivel.Margin = new Thickness(0, 0, SeparacionOpcionesRando, 0);
+                panelNivel.Margin = new Thickness(0, 8, SeparacionOpcionesRando, 8);
                 Grid.SetColumn(panelNivel, 0);
                 panelHorizDer.Children.Add(panelNivel);
             }
@@ -1347,6 +1504,7 @@ public partial class RandomizadorControl : UserControl
             "trainers" => 4,   // Entrenadores: muchas opciones, 4 columnas
             "misc" => 3,       // Miscelánea: varias columnas
             "liga" => 3,       // Liga: varias columnas
+            "mega" => 3,       // Mega Entrenadores: varias columnas
             _ => 2,            // Resto: 2 columnas
         };
     }
@@ -1507,7 +1665,8 @@ public partial class RandomizadorControl : UserControl
             {
                 Style = (Style)Resources["InputRando"],
                 HorizontalAlignment = HorizontalAlignment.Stretch,
-                MinHeight = AltoControlRando,
+                Height = AltoControlRando,
+                VerticalContentAlignment = VerticalAlignment.Center,
                 Text = unoDe > 0 ? unoDe.ToString(CultureInfo.InvariantCulture) : "0",
                 ToolTip = "Escribe el divisor: 4096 significa 1 entre 4096. 0 = desactivado.",
             };
@@ -1608,6 +1767,8 @@ public partial class RandomizadorControl : UserControl
             {
                 Style = (Style)Resources["InputRando"],
                 Text = valor,
+                Height = AltoControlRando,
+                VerticalContentAlignment = VerticalAlignment.Center,
                 HorizontalAlignment = HorizontalAlignment.Stretch,
             };
             caja.LostFocus += (_, _) => Guardar(clave, caja.Text.Trim());
@@ -1622,6 +1783,8 @@ public partial class RandomizadorControl : UserControl
         {
             Style = (Style)Resources["InputRando"],
             Text = valor,
+            Height = AltoControlRando,
+            VerticalContentAlignment = VerticalAlignment.Center,
             HorizontalAlignment = HorizontalAlignment.Stretch,
         };
         cajaTexto.LostFocus += (_, _) => Guardar(clave, cajaTexto.Text.Trim());
@@ -1789,11 +1952,13 @@ public partial class RandomizadorControl : UserControl
         }
         try
         {
-            var anterior = _settings.Get("liga.nivel100");
+            var anteriores = new[] { "liga.nivel100", "mega.todosEntrenadores", "mega.nivelMinimo", "mega.probabilidad", "misc.dificultadInfierno" }
+                .ToDictionary(k => k, k => _settings.Get(k));
             _settings = RandomizerSettings.DesdePreset(DirRandomizer, nombre);
-            _settings.Set("liga.nivel100", anterior);
+            foreach (var (k, val) in anteriores)
+                if (val is not null) _settings.Set(k, val);
             RefrescarTodo();
-            Log("Preset «" + nombre + "» cargado (" + _settings.Valores.Count + " claves). Liga100=" + anterior);
+            Log("Preset «" + nombre + "» cargado (" + _settings.Valores.Count + " claves). Liga100=" + _settings.Get("liga.nivel100"));
         }
         catch (Exception ex) { Log("No se pudo cargar el preset: " + ex.Message); }
     }
@@ -1808,11 +1973,18 @@ public partial class RandomizadorControl : UserControl
         if (dlg.ShowDialog() != true) return;
         try
         {
-            var anterior = _settings.Get("liga.nivel100");
+            var anteriores = new[] { "liga.nivel100", "mega.todosEntrenadores", "mega.nivelMinimo", "mega.probabilidad", "misc.dificultadInfierno" }
+                .ToDictionary(k => k, k => _settings.Get(k));
+            var lineasArchivo = File.ReadAllLines(dlg.FileName);
             _settings = RandomizerSettings.Cargar(dlg.FileName);
-            _settings.Set("liga.nivel100", anterior);
+            foreach (var (k, val) in anteriores)
+            {
+                var presenteEnArchivo = lineasArchivo.Any(l => l.TrimStart().StartsWith(k + "=", StringComparison.OrdinalIgnoreCase));
+                if (!presenteEnArchivo && val is not null)
+                    _settings.Set(k, val);
+            }
             RefrescarTodo();
-            Log("Ajustes cargados de " + Path.GetFileName(dlg.FileName) + " (" + _settings.Valores.Count + " claves). Liga100=" + anterior);
+            Log("Ajustes cargados de " + Path.GetFileName(dlg.FileName) + " (" + _settings.Valores.Count + " claves). Liga100=" + _settings.Get("liga.nivel100"));
         }
         catch (Exception ex) { Log("Error al cargar: " + ex.Message); }
     }
@@ -1845,6 +2017,255 @@ public partial class RandomizadorControl : UserControl
     private void RefrescarTodo()
     {
         LlenarCategorias();
+    }
+
+    private void BtnModoNormal_Click(object sender, RoutedEventArgs e)
+    {
+        if (!EsModoInfierno) return;
+        VolcarControles();
+        _settings.Set("misc.dificultadInfierno", "false");
+        foreach (var clave in ClavesAutoInfierno)
+        {
+            if (_backupAntesInfierno.TryGetValue(clave, out var previo) && previo is not null)
+                _settings.Set(clave, previo);
+            else if (clave is "mega.todosEntrenadores" or "liga.nivel100")
+                _settings.Set(clave, "false");
+        }
+        _backupAntesInfierno.Clear();
+        ActualizarEstiloSelectorInfierno();
+        if (_grupoActual is not null) MostrarCategoria(_grupoActual);
+        Log("Modo de dificultad: Normal (restauradas las opciones estándar).");
+    }
+
+    private void BtnModoInfierno_Click(object sender, RoutedEventArgs e)
+    {
+        if (EsModoInfierno) return;
+        VolcarControles();
+        _backupAntesInfierno.Clear();
+        foreach (var clave in ClavesAutoInfierno)
+            _backupAntesInfierno[clave] = _settings.Get(clave);
+
+        _settings.Set("misc.dificultadInfierno", "true");
+        // Características
+        _settings.Set("types.mod", "UNCHANGED");
+        _settings.Set("abilities.mod", "RANDOMIZE");
+        _settings.Set("abilities.banBad", "true");
+        _settings.Set("abilities.banNegative", "true");
+        _settings.Set("abilities.allowWonderGuard", "false");
+        _settings.Set("abilities.ensureTwo", "true");
+        _settings.Set("basestats.mod", "UNCHANGED");
+        _settings.Set("basestats.standardizeExpCurves", "true");
+        _settings.Set("basestats.expCurveTarget", "ALL");
+        _settings.Set("basestats.expCurveSpeed", "SLOW");
+        _settings.Set("evolutions.mod", "UNCHANGED");
+        _settings.Set("evolutions.changeImpossible", "true");
+        _settings.Set("evolutions.maxLevel", "45");
+        _settings.Set("evolutions.tradeLevel", "36");
+        _settings.Set("evolutions.makeEasier", "true");
+        _settings.Set("evolutions.removeTimeBased", "true");
+        // Iniciales, Estáticos e Intercambios
+        _settings.Set("starters.mod", "RANDOM_WITH_TWO_EVOLUTIONS");
+        _settings.Set("starters.randomizeHeldItems", "true");
+        _settings.Set("starters.banBadItems", "true");
+        _settings.Set("trades.mod", "RANDOMIZE_GIVEN");
+        _settings.Set("statics.mod", "COMPLETELY_RANDOM");
+        _settings.Set("statics.randomize600BST", "true");
+        // Movimientos
+        _settings.Set("movedata.randomizePower", "false");
+        _settings.Set("movedata.randomizeAccuracy", "false");
+        _settings.Set("movedata.randomizePP", "false");
+        _settings.Set("movedata.randomizeCategory", "false");
+        _settings.Set("movedata.randomizeTypes", "false");
+        _settings.Set("movesets.mod", "COMPLETELY_RANDOM");
+        _settings.Set("tmcompat.fullHMCompat", "true");
+        _settings.Set("tmcompat.mod", "COMPLETELY_RANDOM");
+        _settings.Set("tmcompat.followEvolutions", "false");
+        _settings.Set("tmmoves.mod", "RANDOM");
+        _settings.Set("tutormoves.mod", "RANDOM");
+        _settings.Set("tutormoves.noGameBreaking", "true");
+        _settings.Set("tutorcompat.mod", "COMPLETELY_RANDOM");
+        // Salvajes y Tótems
+        _settings.Set("wild.mod", "RANDOM");
+        _settings.Set("wild.percentageLevelModifier", "true");
+        _settings.Set("wild.levelModifierValue", "-35");
+        _settings.Set("wild.useMinimumCatchRate", "true");
+        _settings.Set("wild.minimumCatchRateLevel", "1");
+        _settings.Set("wild.shinyChanceOneIn", "180");
+        _settings.Set("wild.randomizeHeldItems", "true");
+        _settings.Set("wild.banBadItems", "true");
+        _settings.Set("wild.blockLegendaries", "false");
+        _settings.Set("totems.mod", "RANDOM");
+        _settings.Set("totems.allyMod", "RANDOM");
+        _settings.Set("totems.auraMod", "RANDOM");
+        // Objetos y Tiendas
+        _settings.Set("fielditems.mod", "RANDOM");
+        _settings.Set("fielditems.banBadItems", "true");
+        _settings.Set("pickup.mod", "RANDOM");
+        _settings.Set("pickup.banBadItems", "true");
+        _settings.Set("shops.mod", "UNCHANGED");
+        _settings.Set("shops.banBadItems", "true");
+        // Entrenadores, Megas y Liga
+        _settings.Set("mega.todosEntrenadores", "true");
+        _settings.Set("mega.nivelMinimo", "0");
+        _settings.Set("mega.probabilidad", "100");
+        _settings.Set("liga.nivel100", "true");
+        if (string.Equals(_settings.Get("trainers.mod"), "UNCHANGED", StringComparison.OrdinalIgnoreCase)
+            || string.IsNullOrWhiteSpace(_settings.Get("trainers.mod")))
+        {
+            _settings.Set("trainers.mod", "RANDOM");
+        }
+        _settings.Set("trainers.forceFullyEvolved", "true");
+        _settings.Set("trainers.forceFullyEvolvedLevel", "45");
+        _settings.Set("trainers.levelModified", "false");
+        _settings.Set("trainers.levelModifier", "0");
+        _settings.Set("trainers.additionalBoss", "false");
+        _settings.Set("trainers.additionalImportant", "false");
+        _settings.Set("trainers.additionalRegular", "false");
+        _settings.Set("trainers.doubleBattleChanceBoss", "0");
+        _settings.Set("trainers.doubleBattleChanceImportant", "0");
+        _settings.Set("trainers.doubleBattleChanceRegular", "0");
+        ActualizarEstiloSelectorInfierno();
+        if (_grupoActual is not null) MostrarCategoria(_grupoActual);
+        Log("Modo de dificultad: Infierno activado (configuración bloqueada y gestionada al 100%).");
+    }
+
+    private void ActualizarEstiloSelectorInfierno()
+    {
+        if (BtnModoNormal is null || BtnModoInfierno is null) return;
+        var infierno = EsModoInfierno;
+
+        BtnModoNormal.Background = infierno
+            ? Brushes.Transparent
+            : Recurso("ColorPanelContainerHighest", new SolidColorBrush(Color.FromRgb(58, 60, 72)));
+        BtnModoNormal.Foreground = infierno
+            ? Recurso("ColorTextoSuave", Brushes.Gray)
+            : Recurso("ColorTexto", Brushes.White);
+
+        BtnModoInfierno.Background = infierno
+            ? new SolidColorBrush(Color.FromRgb(185, 35, 24))
+            : Brushes.Transparent;
+        BtnModoInfierno.Foreground = infierno
+            ? Brushes.White
+            : Recurso("ColorTextoSuave", Brushes.Gray);
+    }
+
+    private Border CrearFichaResumenInfierno()
+    {
+        var stack = new StackPanel();
+        stack.Children.Add(new TextBlock
+        {
+            Text = "🔥 Modo Infierno activo — Configuración bloqueada",
+            FontSize = 18,
+            FontWeight = FontWeights.SemiBold,
+            Foreground = new SolidColorBrush(Color.FromRgb(255, 205, 198)),
+            Margin = new Thickness(0, 0, 0, 10),
+        });
+        stack.Children.Add(new TextBlock
+        {
+            Text = "Esta dificultad genera una ROM pensada para un Nuzlocke competitivo y cerrado: todas las opciones quedan fijadas automáticamente para que todas las partidas compartan las mismas reglas.",
+            FontSize = 13.5,
+            TextWrapping = TextWrapping.Wrap,
+            Foreground = Recurso("ColorTexto", Brushes.White),
+            Margin = new Thickness(0, 0, 0, 16),
+        });
+
+        // Bloque de level caps
+        var capsBorder = new Border
+        {
+            Background = new SolidColorBrush(Color.FromArgb(40, 0, 0, 0)),
+            BorderBrush = new SolidColorBrush(Color.FromRgb(217, 56, 41)),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(10),
+            Padding = new Thickness(16, 12, 16, 12),
+            Margin = new Thickness(0, 0, 0, 16),
+        };
+        var capsStack = new StackPanel();
+        capsStack.Children.Add(new TextBlock
+        {
+            Text = "Level caps de gimnasios y Liga",
+            FontSize = 12.5,
+            FontWeight = FontWeights.SemiBold,
+            Foreground = new SolidColorBrush(Color.FromRgb(255, 196, 188)),
+            Margin = new Thickness(0, 0, 0, 6),
+        });
+        capsStack.Children.Add(new TextBlock
+        {
+            Text = "1.º 18  ·  2.º 26  ·  3.º 34  ·  4.º 43  ·  5.º 52  ·  6.º 62  ·  7.º 73  ·  8.º 85  ·  Liga 100",
+            FontSize = 14,
+            FontFamily = new FontFamily("Consolas"),
+            FontWeight = FontWeights.SemiBold,
+            TextWrapping = TextWrapping.Wrap,
+            Foreground = Recurso("ColorTexto", Brushes.White),
+        });
+        capsBorder.Child = capsStack;
+        stack.Children.Add(capsBorder);
+
+        var puntos = new[]
+        {
+            "• Dificultad progresiva en entrenadores: equipos completos, combates dobles, habilidades/objetos competitivos, Megas y legendarios en la Liga.",
+            "• Experiencia al mínimo (curva lenta + EXP base mínima) para controlar los level caps sin pasarte sin querer, y evoluciones por nivel limitadas a Nv. 45 (intercambio al Nv. 36).",
+            "• Recursos ajustados para compensar el reto: movesets más largos y variados hasta Nv. 100, pool de MT con utilidades clave a 1.000 ₽ (y Megapiedras en Gen 6–7), y recompensas fuertes en estáticos e intercambios.",
+            "• Pensado para jugarse desde Gen 4 (con habilidad oculta en Gen 5–7, Megas en Gen 6–7 y Tótems escalados en Gen 7). Si prefieres personalizar reglas, cambia a modo Normal arriba.",
+        };
+        foreach (var punto in puntos)
+        {
+            stack.Children.Add(new TextBlock
+            {
+                Text = punto,
+                FontSize = 13,
+                TextWrapping = TextWrapping.Wrap,
+                Foreground = Recurso("ColorTextoSuave", Brushes.LightGray),
+                Margin = new Thickness(0, 0, 0, 8),
+            });
+        }
+
+        return new Border
+        {
+            Background = new SolidColorBrush(Color.FromArgb(46, 185, 35, 24)),
+            BorderBrush = new SolidColorBrush(Color.FromRgb(217, 56, 41)),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(12),
+            Padding = new Thickness(24, 20, 24, 20),
+            Margin = new Thickness(0, 0, 0, 16),
+            Child = stack,
+        };
+    }
+
+    private Border CrearBannerInfierno(string seccion)
+    {
+        var detalle = seccion switch
+        {
+            "Entrenadores" => "Todas las opciones de entrenadores quedan bloqueadas porque Modo Infierno las gestiona al 100%: curva de niveles por tramos (18→26→34→43→52→62→73→85→100), tamaño de equipo (6 desde el 4.º Gym en líderes, jefes y rivales, y desde el 6.º en normales), 30% de combates dobles en normales desde el 4.º Gym, y desde 4.º/6.º/Liga BST mínimo (≥400/≥470/≥525), IVs (12/20/31), objetos competitivos, habilidades sinérgicas, movesets y 2 legendarios en la Liga.",
+            "Objetos y Tiendas" => "En Modo Infierno se bloquean automáticamente los objetos inútiles (bayas de amistad/EVs, bayas de concurso, cartas/mail, flautas y basura) tanto en tiendas especiales como en objetos del suelo.",
+            _ => "En modo Infierno van activados automáticamente Mega Evolución (Entrenadores) al 100%, Liga a Nivel 100 y acceso a Tutores gratis desde la biblioteca de ROMs.",
+        };
+
+        var stack = new StackPanel();
+        stack.Children.Add(new TextBlock
+        {
+            Text = "🔥 Modo Infierno activo",
+            FontSize = 13.5,
+            FontWeight = FontWeights.SemiBold,
+            Foreground = new SolidColorBrush(Color.FromRgb(255, 196, 188)),
+            Margin = new Thickness(0, 0, 0, 4),
+        });
+        stack.Children.Add(new TextBlock
+        {
+            Text = detalle,
+            FontSize = 12,
+            TextWrapping = TextWrapping.Wrap,
+            Foreground = Recurso("ColorTexto", Brushes.White),
+        });
+        return new Border
+        {
+            Background = new SolidColorBrush(Color.FromArgb(46, 185, 35, 24)),
+            BorderBrush = new SolidColorBrush(Color.FromRgb(217, 56, 41)),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(10),
+            Padding = new Thickness(16, 12, 16, 12),
+            Margin = new Thickness(0, 0, 0, 16),
+            Child = stack,
+        };
     }
 
     private void ElegirRom_Click(object sender, RoutedEventArgs e)
@@ -1969,6 +2390,10 @@ public partial class RandomizadorControl : UserControl
         }
 
         var liga100 = string.Equals(_settings.Get("liga.nivel100"), "true", StringComparison.OrdinalIgnoreCase);
+        var dificultadInfierno = string.Equals(_settings.Get("misc.dificultadInfierno"), "true", StringComparison.OrdinalIgnoreCase);
+        var megaTodos = string.Equals(_settings.Get("mega.todosEntrenadores"), "true", StringComparison.OrdinalIgnoreCase);
+        var megaNivelMin = int.TryParse(_settings.Get("mega.nivelMinimo"), out var mn) ? Math.Clamp(mn, 0, 100) : 0;
+        var megaProb = int.TryParse(_settings.Get("mega.probabilidad"), out var mp) ? Math.Clamp(mp, 1, 100) : 100;
 
         try
         {
@@ -1980,6 +2405,25 @@ public partial class RandomizadorControl : UserControl
                 // TxtEstado.Text = "Randomizado completado";
                 Log("ROM guardada en: " + salida);
 
+                if (megaTodos)
+                {
+                    // Se aplica ANTES de liga100 para que, en modo automático (nivelMinimo=0),
+                    // Gen 7 detecte el nivel natural del Campeón/Alto Mando antes de subirlos a 100.
+                    Log($"Activando Megas en entrenadores (nivel mín={(megaNivelMin == 0 ? "auto" : megaNivelMin.ToString())}, prob={megaProb}%)…");
+                    var megasRes = await servicio.ActivarMegasEntrenadoresAsync(salida, megaNivelMin, megaProb);
+                    if (megasRes.Ok) Log(megasRes.Salida.Trim());
+                    else Log("ERROR megas: " + megasRes.SalidaError.Trim());
+                }
+
+                if (dificultadInfierno)
+                {
+                    // Se aplica DESPUÉS de megas (respeta Megapiedras/Orbes/Ascenso Draco) y ANTES de liga100.
+                    Log("Aplicando Dificultad Infierno a entrenadores…");
+                    var infRes = await servicio.AplicarDificultadInfiernoAsync(salida);
+                    if (infRes.Ok) Log(infRes.Salida.Trim());
+                    else Log("ERROR infierno: " + infRes.SalidaError.Trim());
+                }
+
                 if (liga100)
                 {
                     // Paso FINAL: Campeón y Alto Mando (tags CHAMPION*/ELITE*) a nivel 100.
@@ -1989,7 +2433,11 @@ public partial class RandomizadorControl : UserControl
                     if (liga.Ok) Log(liga.Salida.Trim());
                     else Log("ERROR liga: " + liga.SalidaError.Trim());
                 }
-                _dueno?.AnadirRomRandomizada(salida);
+                if (dificultadInfierno)
+                {
+                    try { File.WriteAllText(salida + ".infierno", "true"); } catch { }
+                }
+                _dueno?.AnadirRomRandomizada(salida, dificultadInfierno);
             }
             else
             {

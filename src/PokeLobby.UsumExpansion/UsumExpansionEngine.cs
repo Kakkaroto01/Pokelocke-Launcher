@@ -41,6 +41,24 @@ public static class UsumExpansionEngine
         return (EquipoRemoto.Construir(sav), sav.PartyCount);
     }
 
+    /// <summary>Construye el JSON de RosterSnapshot (equipo + cajas sin spoilers) con USUM Gen7 Expansion.</summary>
+    public static string? ConstruirRosterSnapshotJson(string rutaSave, string gameName)
+    {
+        var sav = SaveUtil.GetSaveFile(rutaSave);
+        if (sav is null) return null;
+        return JsonSerializer.Serialize(RosterSnapshot.Construir(sav, gameName), JsonOpts);
+    }
+
+    /// <summary>Sincroniza un TrackerRun contra un .sav usando PKHeX USUM Gen7 Expansion.</summary>
+    public static (string RunJson, string DiffJson)? SincronizarTrackerJson(string rutaSave, string runJson)
+    {
+        var sav = SaveUtil.GetSaveFile(rutaSave);
+        if (sav is null) return null;
+        var run = JsonSerializer.Deserialize<TrackerRun>(runJson, JsonOpts) ?? new TrackerRun();
+        var diff = NuzlockeTrackerService.SincronizarConSave(run, sav);
+        return (JsonSerializer.Serialize(run, JsonOpts), JsonSerializer.Serialize(diff, JsonOpts));
+    }
+
     /// <summary>Añade un objeto (Carameloraros, Escamas Corazón…) al save usando PKHeX USUM Gen7 Expansion.</summary>
     public static int DarObjetoBiblioteca(string rutaSave, string nombreIngles)
     {
@@ -83,8 +101,17 @@ public static class UsumExpansionEngine
         Func<string, string, string, string, CancellationToken, Task<bool>> reclamarAccionJson,
         Func<string, string, string, string, string, string?, CancellationToken, Task> marcarResultado,
         Func<string, string, string, string, CancellationToken, Task> devolverAPendiente,
-        Func<string, List<(int PartyIndex, int Box, int Slot, ushort Species, string Nombre, int Nivel, bool Shiny, bool Debilitado, string Etiqueta, string Tooltip)>, (int PartyIndex, int Box, int Slot)?>? pedirObjetivo,
+        Func<string, CancellationToken, Task<List<string>>> listarJugadoresLocke,
+        Func<string, string, CancellationToken, Task<string?>> leerRosterSnapshotJson,
+        Func<string, string, CancellationToken, Task<string?>> leerBloqueosJson,
+        Func<string, string, string, CancellationToken, Task> guardarBloqueosJson,
+        Func<string, string, string, string, CancellationToken, Task> encolarAccionJson,
+        Func<string, List<(int PartyIndex, int Box, int Slot, ushort Species, string Nombre, int Nivel, bool Shiny, bool Debilitado, string Etiqueta, string Tooltip, bool Bloqueado, string? MotivoBloqueo)>, (int PartyIndex, int Box, int Slot)?>? pedirObjetivo,
+        Func<string, List<(uint Pid, int PartyIndex, int Box, int Slot, ushort Species, string Nombre, int Nivel, bool Shiny, bool Debilitado, string Etiqueta, bool Bloqueado, string? MotivoBloqueo)>, (int PartyIndex, int Box, int Slot)?>? pedirObjetivoRival,
+        Func<string, int?>? pedirNaturaleza,
+        Func<string, IReadOnlyList<string>, string?>? pedirRival,
         Func<string, Dictionary<string, int>?>? pedirRepartoEvs,
+        Func<string, int, int[], Dictionary<string, int>?>? pedirAdicionEvs,
         Func<string, ushort, ushort?>? pedirMovimiento,
         Func<string, IReadOnlyList<ushort>, int?>? pedirMovimientoReemplazo,
         Func<string, IReadOnlyList<ushort>, ushort?>? pedirMovimientoDeLista,
@@ -103,7 +130,12 @@ public static class UsumExpansionEngine
             leerAccionJson,
             reclamarAccionJson,
             marcarResultado,
-            devolverAPendiente);
+            devolverAPendiente,
+            listarJugadoresLocke,
+            leerRosterSnapshotJson,
+            leerBloqueosJson,
+            guardarBloqueosJson,
+            encolarAccionJson);
 
         var cola = new ColaLauncherService(firebase, datosDir, emuladorAbierto)
         {
@@ -117,7 +149,26 @@ public static class UsumExpansionEngine
                     var elegido = pedirObjetivo(titulo, items);
                     return elegido is null ? null : new UbicacionPkm(elegido.Value.PartyIndex, elegido.Value.Box, elegido.Value.Slot);
                 },
+            PedirObjetivoRival = pedirObjetivoRival is null
+                ? null
+                : (titulo, objetivos) =>
+                {
+                    var items = objetivos.Select(o => (
+                        o.Pid, o.Ubicacion.PartyIndex, o.Ubicacion.Box, o.Ubicacion.Slot,
+                        o.Species, o.Nombre, o.Nivel, o.Shiny, o.Debilitado, o.Etiqueta, o.Bloqueado, o.MotivoBloqueo)).ToList();
+                    var elegido = pedirObjetivoRival(titulo, items);
+                    return elegido is null ? null : new UbicacionPkm(elegido.Value.PartyIndex, elegido.Value.Box, elegido.Value.Slot);
+                },
+            PedirNaturaleza = pedirNaturaleza is null
+                ? null
+                : titulo =>
+                {
+                    var nat = pedirNaturaleza(titulo);
+                    return nat is >= 0 and < 25 ? (Nature)nat.Value : null;
+                },
+            PedirRival = pedirRival,
             PedirRepartoEvs = pedirRepartoEvs,
+            PedirAdicionEvs = pedirAdicionEvs,
             PedirMovimiento = pedirMovimiento,
             PedirMovimientoReemplazo = pedirMovimientoReemplazo,
             PedirMovimientoDeLista = pedirMovimientoDeLista,
@@ -150,7 +201,7 @@ public static class UsumExpansionEngine
         return res.Select(r => (r.ActionId, r.Estado, r.ResultMessage, r.ErrorMessage)).ToList();
     }
 
-    private static (int PartyIndex, int Box, int Slot, ushort Species, string Nombre, int Nivel, bool Shiny, bool Debilitado, string Etiqueta, string Tooltip)
+    private static (int PartyIndex, int Box, int Slot, ushort Species, string Nombre, int Nivel, bool Shiny, bool Debilitado, string Etiqueta, string Tooltip, bool Bloqueado, string? MotivoBloqueo)
         ConvertirObjetivo(ObjetivoPkm obj)
     {
         var p = obj.Pkm;
@@ -180,7 +231,9 @@ public static class UsumExpansionEngine
             p.IsShiny,
             obj.Ubicacion.EsEquipo && p.Stat_HPCurrent <= 0,
             obj.Etiqueta(),
-            tooltip);
+            tooltip,
+            obj.Bloqueado,
+            obj.MotivoBloqueo);
     }
 
     private sealed class BridgeColaFirebase : IColaFirebase
@@ -190,6 +243,11 @@ public static class UsumExpansionEngine
         private readonly Func<string, string, string, string, CancellationToken, Task<bool>> _reclamarAccionJson;
         private readonly Func<string, string, string, string, string, string?, CancellationToken, Task> _marcarResultado;
         private readonly Func<string, string, string, string, CancellationToken, Task> _devolverAPendiente;
+        private readonly Func<string, CancellationToken, Task<List<string>>> _listarJugadoresLocke;
+        private readonly Func<string, string, CancellationToken, Task<string?>> _leerRosterSnapshotJson;
+        private readonly Func<string, string, CancellationToken, Task<string?>> _leerBloqueosJson;
+        private readonly Func<string, string, string, CancellationToken, Task> _guardarBloqueosJson;
+        private readonly Func<string, string, string, string, CancellationToken, Task> _encolarAccionJson;
 
         public Action<string>? Registro { get; set; }
 
@@ -199,7 +257,12 @@ public static class UsumExpansionEngine
             Func<string, string, string, CancellationToken, Task<(string? AccionJson, string? ETag)>> leerAccionJson,
             Func<string, string, string, string, CancellationToken, Task<bool>> reclamarAccionJson,
             Func<string, string, string, string, string, string?, CancellationToken, Task> marcarResultado,
-            Func<string, string, string, string, CancellationToken, Task> devolverAPendiente)
+            Func<string, string, string, string, CancellationToken, Task> devolverAPendiente,
+            Func<string, CancellationToken, Task<List<string>>> listarJugadoresLocke,
+            Func<string, string, CancellationToken, Task<string?>> leerRosterSnapshotJson,
+            Func<string, string, CancellationToken, Task<string?>> leerBloqueosJson,
+            Func<string, string, string, CancellationToken, Task> guardarBloqueosJson,
+            Func<string, string, string, string, CancellationToken, Task> encolarAccionJson)
         {
             Registro = registro;
             _leerColaJson = leerColaJson;
@@ -207,6 +270,11 @@ public static class UsumExpansionEngine
             _reclamarAccionJson = reclamarAccionJson;
             _marcarResultado = marcarResultado;
             _devolverAPendiente = devolverAPendiente;
+            _listarJugadoresLocke = listarJugadoresLocke;
+            _leerRosterSnapshotJson = leerRosterSnapshotJson;
+            _leerBloqueosJson = leerBloqueosJson;
+            _guardarBloqueosJson = guardarBloqueosJson;
+            _encolarAccionJson = encolarAccionJson;
         }
 
         public async Task<Dictionary<string, AccionLauncher>> LeerColaAsync(string lockeId, string playerTag, CancellationToken ct = default)
@@ -233,5 +301,26 @@ public static class UsumExpansionEngine
 
         public Task DevolverAPendienteAsync(string lockeId, string playerTag, string actionId, string motivo, CancellationToken ct = default)
             => _devolverAPendiente(lockeId, playerTag, actionId, motivo, ct);
+
+        public Task<List<string>> ListarJugadoresLockeAsync(string lockeId, CancellationToken ct = default)
+            => _listarJugadoresLocke(lockeId, ct);
+
+        public async Task<RosterSnapshot?> LeerRosterSnapshotAsync(string lockeId, string playerTag, CancellationToken ct = default)
+        {
+            var json = await _leerRosterSnapshotJson(lockeId, playerTag, ct);
+            return string.IsNullOrWhiteSpace(json) ? null : JsonSerializer.Deserialize<RosterSnapshot>(json, JsonOpts);
+        }
+
+        public async Task<PokemonLocks?> LeerBloqueosAsync(string lockeId, string playerTag, CancellationToken ct = default)
+        {
+            var json = await _leerBloqueosJson(lockeId, playerTag, ct);
+            return string.IsNullOrWhiteSpace(json) ? null : JsonSerializer.Deserialize<PokemonLocks>(json, JsonOpts);
+        }
+
+        public Task GuardarBloqueosAsync(string lockeId, string playerTag, PokemonLocks bloqueos, CancellationToken ct = default)
+            => _guardarBloqueosJson(lockeId, playerTag, JsonSerializer.Serialize(bloqueos, JsonOpts), ct);
+
+        public Task EncolarAccionAsync(string lockeId, string targetPlayerTag, string actionId, AccionLauncher accion, CancellationToken ct = default)
+            => _encolarAccionJson(lockeId, targetPlayerTag, actionId, JsonSerializer.Serialize(accion, JsonOpts), ct);
     }
 }

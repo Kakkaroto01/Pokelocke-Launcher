@@ -91,6 +91,90 @@ public class EfectosTests
     }
 
     [Fact]
+    public async Task Carta70_Y_78_RepartoLibreEntreVariasStats()
+    {
+        var ruta = PrepararReal();
+        var savAntes = SaveUtil.GetSaveFile(ruta)!;
+        var pAntes = savAntes.GetPartySlotAtIndex(0);
+        pAntes.EV_HP = 0; pAntes.EV_ATK = 0; pAntes.EV_DEF = 0;
+        pAntes.EV_SPA = 0; pAntes.EV_SPD = 0; pAntes.EV_SPE = 0;
+        savAntes.SetPartySlotAtIndex(pAntes, 0);
+        File.WriteAllBytes(ruta, savAntes.Write().ToArray());
+
+        var fb = new FakeFirebase()
+            .Agregar("ev70", Ayuda.Accion(AccionTipo.CardEffect, a => a.CardId = 70, "Heartgold"))
+            .Agregar("ev78", Ayuda.Accion(AccionTipo.CardEffect, a => a.CardId = 78, "Heartgold"));
+
+        var servicio = Ayuda.Servicio(fb, Ayuda.DirDatosTemporal());
+        servicio.PedirAdicionEvs = (_, maxEvs, _) => maxEvs == 128
+            ? new Dictionary<string, int> { ["atk"] = 60, ["spe"] = 68 }
+            : new Dictionary<string, int> { ["atk"] = 120, ["def"] = 60, ["spe"] = 72 };
+
+        var res = await servicio.ProcesarColaAsync("l", "p", ruta);
+        Assert.Equal(2, res.Count);
+        Assert.All(res, r => Assert.Equal(AccionEstado.Aplicada, r.Estado));
+
+        var p = SaveUtil.GetSaveFile(ruta)!.GetPartySlotAtIndex(0);
+        Assert.Equal(180, p.EV_ATK);
+        Assert.Equal(60, p.EV_DEF);
+        Assert.Equal(140, p.EV_SPE);
+        Assert.Equal(380, p.EV_HP + p.EV_ATK + p.EV_DEF + p.EV_SPA + p.EV_SPD + p.EV_SPE);
+    }
+
+    [Fact]
+    public void AdicionEvsValida_RechazaSiExcedePresupuestoO252()
+    {
+        var actuales = new[] { 0, 200, 0, 0, 0, 0 };
+        Assert.False(ColaLauncherService.AdicionEvsValida(
+            new Dictionary<string, int> { ["atk"] = 60 }, actuales, 252, out _));
+        Assert.False(ColaLauncherService.AdicionEvsValida(
+            new Dictionary<string, int> { ["hp"] = 100, ["spe"] = 30 }, actuales, 128, out _));
+        Assert.True(ColaLauncherService.AdicionEvsValida(
+            new Dictionary<string, int> { ["atk"] = 52, ["def"] = 76 }, actuales, 128, out _));
+    }
+
+    [Fact]
+    public void RandomizerSettings_IncluyeClavesMegaEntrenadores_YGuardaCarga()
+    {
+        var s = new PokeLobby.Randomizer.RandomizerSettings();
+        Assert.Equal("false", s.Get("mega.todosEntrenadores"));
+        Assert.Equal("0", s.Get("mega.nivelMinimo"));
+        Assert.Equal("100", s.Get("mega.probabilidad"));
+
+        s.Set("mega.todosEntrenadores", "true");
+        s.Set("mega.nivelMinimo", "35");
+        s.Set("mega.probabilidad", "75");
+
+        var tmp = Path.Combine(Ayuda.DirDatosTemporal(), "test_mega.rnqs");
+        s.Guardar(tmp);
+        var cargado = PokeLobby.Randomizer.RandomizerSettings.Cargar(tmp);
+        Assert.Equal("true", cargado.Get("mega.todosEntrenadores"));
+        Assert.Equal("35", cargado.Get("mega.nivelMinimo"));
+        Assert.Equal("75", cargado.Get("mega.probabilidad"));
+    }
+
+    [Fact]
+    public void RandomizerSettings_IncluyeDificultadInfierno_YGuardaCarga()
+    {
+        var s = new PokeLobby.Randomizer.RandomizerSettings();
+        Assert.Equal("false", s.Get("misc.dificultadInfierno"));
+
+        s.Set("misc.dificultadInfierno", "true");
+        var tmp = Path.Combine(Ayuda.DirDatosTemporal(), "test_infierno.rnqs");
+        s.Guardar(tmp);
+        var cargado = PokeLobby.Randomizer.RandomizerSettings.Cargar(tmp);
+        Assert.Equal("true", cargado.Get("misc.dificultadInfierno"));
+    }
+
+    [Fact]
+    public void Hof_Gen7_IncluyeOctavoDominante()
+    {
+        var sav7 = BlankSaveFile.Get(GameVersion.US, "TEST", LanguageID.Spanish);
+        var etapas = HallOfFameSyncService.EtapasSugeridas(sav7);
+        Assert.Contains("8º Dominante", etapas);
+    }
+
+    [Fact]
     public async Task Carta81_JefeDeObra_RepartoExacto()
     {
         var (ruta, res, _) = await Ejecutar(null, AccionTipo.CardEffect, a => a.CardId = 81);

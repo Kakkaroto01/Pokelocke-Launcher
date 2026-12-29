@@ -31,6 +31,7 @@ public sealed class FirebaseRtdbClient : IDisposable, IColaFirebase
 
     private readonly HttpClient _http;
     private readonly object _tokenLock = new();
+    private readonly SemaphoreSlim _refreshLock = new(1, 1);
     private string? _idToken;
     private string? _refreshTokenSesion;
     private DateTimeOffset _tokenCaduca;
@@ -91,7 +92,9 @@ public sealed class FirebaseRtdbClient : IDisposable, IColaFirebase
         var (estado, texto) = await IdentityToolkitAsync(endpoint, new { email, password, returnSecureToken = true }, ct);
         var nodo = ParseJson(texto);
         if ((int)estado >= 400)
-            throw new InvalidOperationException(TraducirErrorAuth((string?)nodo["error"]?["message"] ?? texto));
+            throw new InvalidOperationException(TraducirErrorAuth((string?)nodo?["error"]?["message"] ?? texto));
+        if (nodo is null)
+            throw new InvalidOperationException("Respuesta vacía del servidor de autenticación.");
         var sesion = SesionDesdeIdentityToolkit(nodo, email)
             ?? throw new InvalidOperationException("Respuesta de identidad incompleta (sin idToken).");
         AplicarSesion(sesion);
@@ -107,8 +110,12 @@ public sealed class FirebaseRtdbClient : IDisposable, IColaFirebase
         }, ct);
         var nodo = ParseJson(texto);
         if ((int)estado >= 400)
-            throw new InvalidOperationException(TraducirErrorAuth((string?)nodo["error"]?["message"] ?? texto));
-        var sesion = SesionDesdeSecureToken(nodo)
+            throw new InvalidOperationException(TraducirErrorAuth((string?)nodo?["error"]?["message"] ?? texto));
+        if (nodo is null)
+            throw new InvalidOperationException("Respuesta vacía al renovar la sesión.");
+        string emailFallback;
+        lock (_tokenLock) { emailFallback = EmailSesion ?? ""; }
+        var sesion = SesionDesdeSecureToken(nodo, emailFallback)
             ?? throw new InvalidOperationException("Respuesta de renovación incompleta.");
         AplicarSesion(sesion);
         return sesion;
@@ -161,12 +168,12 @@ public sealed class FirebaseRtdbClient : IDisposable, IColaFirebase
             Email: (string?)nodo["email"] ?? emailFallback,
             ExpiraEnSegundos: int.TryParse((string?)nodo["expiresIn"], out var s) ? s : 3600);
 
-    private static SesionCuenta? SesionDesdeSecureToken(JsonNode nodo)
+    private static SesionCuenta? SesionDesdeSecureToken(JsonNode nodo, string emailFallback = "")
         => (string?)nodo["id_token"] is not { } idToken ? null : new SesionCuenta(
             IdToken: idToken,
             RefreshToken: (string?)nodo["refresh_token"] ?? "",
             Uid: (string?)nodo["user_id"] ?? "",
-            Email: (string?)nodo["email"] ?? "",
+            Email: (string?)nodo["email"] is { Length: > 0 } mail ? mail : emailFallback,
             ExpiraEnSegundos: int.TryParse((string?)nodo["expires_in"], out var s) ? s : 3600);
 
     private static string TraducirErrorAuth(string codigo)
@@ -232,11 +239,16 @@ public sealed class FirebaseRtdbClient : IDisposable, IColaFirebase
                 [tag] = new { playerTag = tag, monedas = 0, prioridadOro = 0, ticketsPremium = 0, ticketsMentas = 0, ticketsEvolucion = 0, ticketsObjetos = 0 },
             },
         };
-        var contenido = new StringContent(JsonSerializer.Serialize(cuerpo, Json), Encoding.UTF8, "application/json");
-        using (var respuesta = await EnviarConAuthAsync(token => new HttpRequestMessage(HttpMethod.Put, ConAuth($"lockes/{id}.json", token)) { Content = contenido }, ct: ct))
+        var cuerpoJson = JsonSerializer.Serialize(cuerpo, Json);
+        using (var respuesta = await EnviarConAuthAsync(token => new HttpRequestMessage(HttpMethod.Put, ConAuth($"lockes/{id}.json", token))
+        {
+            Content = new StringContent(cuerpoJson, Encoding.UTF8, "application/json"),
+        }, ct: ct))
             respuesta.EnsureSuccessStatusCode();
-        using (var vinculo = new StringContent("true", Encoding.UTF8, "application/json"))
-        using (var respuesta = await EnviarConAuthAsync(token => new HttpRequestMessage(HttpMethod.Put, ConAuth($"user_lockes/{Uid}/{id}.json", token)) { Content = vinculo }, ct: ct))
+        using (var respuesta = await EnviarConAuthAsync(token => new HttpRequestMessage(HttpMethod.Put, ConAuth($"user_lockes/{Uid}/{id}.json", token))
+        {
+            Content = new StringContent("true", Encoding.UTF8, "application/json"),
+        }, ct: ct))
             respuesta.EnsureSuccessStatusCode();
         return id;
     }
@@ -245,19 +257,38 @@ public sealed class FirebaseRtdbClient : IDisposable, IColaFirebase
 
     private async Task<string> TokenAsync(CancellationToken ct)
     {
+        string? refresh;
         lock (_tokenLock)
         {
             if (_idToken is not null && DateTimeOffset.UtcNow < _tokenCaduca.AddMinutes(-2))
                 return _idToken;
+            refresh = _refreshTokenSesion;
         }
-        // 1) sesión de cuenta: renovar con el refresh token persistido
-        if (_refreshTokenSesion is not null && !string.IsNullOrEmpty(ApiKey))
+        // 1) sesión de cuenta: renovar con el refresh token persistido (serializado con _refreshLock)
+        if (refresh is not null && !string.IsNullOrEmpty(ApiKey))
         {
-            await RenovarConRefreshAsync(_refreshTokenSesion, ct);
-            lock (_tokenLock)
+            await _refreshLock.WaitAsync(ct);
+            try
             {
-                if (_idToken is not null && DateTimeOffset.UtcNow < _tokenCaduca.AddMinutes(-1))
-                    return _idToken;
+                lock (_tokenLock)
+                {
+                    if (_idToken is not null && DateTimeOffset.UtcNow < _tokenCaduca.AddMinutes(-2))
+                        return _idToken;
+                    refresh = _refreshTokenSesion;
+                }
+                if (refresh is not null)
+                {
+                    await RenovarConRefreshAsync(refresh, ct);
+                    lock (_tokenLock)
+                    {
+                        if (_idToken is not null && DateTimeOffset.UtcNow < _tokenCaduca.AddMinutes(-1))
+                            return _idToken;
+                    }
+                }
+            }
+            finally
+            {
+                _refreshLock.Release();
             }
         }
         // 2) token fijo del llamador
@@ -328,18 +359,24 @@ public sealed class FirebaseRtdbClient : IDisposable, IColaFirebase
     /// <summary>Publica el equipo real del .sav en myTeam (la app lo escucha en tiempo real).</summary>
     public async Task<bool> EscribirEquipoAsync(string lockeId, string playerTag, object equipo, CancellationToken ct = default)
     {
-        var contenido = new StringContent(JsonSerializer.Serialize(equipo, Json), Encoding.UTF8, "application/json");
+        var json = JsonSerializer.Serialize(equipo, Json);
         using var respuesta = await EnviarConAuthAsync(token => new HttpRequestMessage(HttpMethod.Put,
-            ConAuth($"lockes/{lockeId}/players/{Uri.EscapeDataString(playerTag)}/myTeam.json", token)) { Content = contenido }, ct: ct);
+            ConAuth($"lockes/{lockeId}/players/{Uri.EscapeDataString(playerTag)}/myTeam.json", token))
+        {
+            Content = new StringContent(json, Encoding.UTF8, "application/json"),
+        }, ct: ct);
         return respuesta.IsSuccessStatusCode;
     }
 
     public async Task<bool> GuardarEventosVivoAsync(string lockeId, List<object> eventos, CancellationToken ct = default)
     {
         var marca = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-        var contenido = new StringContent(JsonSerializer.Serialize(eventos, Json), Encoding.UTF8, "application/json");
+        var json = JsonSerializer.Serialize(eventos, Json);
         using var respuesta = await EnviarConAuthAsync(token => new HttpRequestMessage(HttpMethod.Put,
-            ConAuth($"lockes/{lockeId}/vivo/{marca}.json", token)) { Content = contenido }, ct: ct);
+            ConAuth($"lockes/{lockeId}/vivo/{marca}.json", token))
+        {
+            Content = new StringContent(json, Encoding.UTF8, "application/json"),
+        }, ct: ct);
         return respuesta.IsSuccessStatusCode;
     }
 
@@ -520,10 +557,99 @@ public sealed class FirebaseRtdbClient : IDisposable, IColaFirebase
     /// <summary>PUT /lockes/{id}/players/{tag}/myTeam.json → escribe el equipo del jugador.</summary>
     public async Task GuardarEquipoAsync(string lockeId, string playerTag, MyTeam equipo, CancellationToken ct = default)
     {
-        var contenido = new StringContent(JsonSerializer.Serialize(equipo, Json), Encoding.UTF8, "application/json");
+        var json = JsonSerializer.Serialize(equipo, Json);
         using var respuesta = await EnviarConAuthAsync(token => new HttpRequestMessage(HttpMethod.Put,
-            ConAuth($"lockes/{lockeId}/players/{Uri.EscapeDataString(playerTag)}/myTeam.json", token)) { Content = contenido }, ct: ct);
+            ConAuth($"lockes/{lockeId}/players/{Uri.EscapeDataString(playerTag)}/myTeam.json", token))
+        {
+            Content = new StringContent(json, Encoding.UTF8, "application/json"),
+        }, ct: ct);
         respuesta.EnsureSuccessStatusCode();
+    }
+
+    /// <summary>Lista los playerTag en /lockes/{lockeId}/players.</summary>
+    public async Task<List<string>> ListarJugadoresLockeAsync(string lockeId, CancellationToken ct = default)
+    {
+        var texto = await LeerRutaAsync($"lockes/{lockeId}/players.json?shallow=true", ct);
+        if (string.IsNullOrWhiteSpace(texto) || texto == "null") return [];
+        try
+        {
+            if (JsonNode.Parse(texto) is JsonObject obj)
+                return obj.Select(kv => kv.Key).Where(k => !string.IsNullOrWhiteSpace(k)).ToList();
+        }
+        catch { }
+        return [];
+    }
+
+    /// <summary>GET /lockes/{id}/players/{tag}/rosterSnapshot.json → equipo+cajas del jugador sin spoilers.</summary>
+    public async Task<RosterSnapshot?> LeerRosterSnapshotAsync(string lockeId, string playerTag, CancellationToken ct = default)
+    {
+        var texto = await LeerRutaAsync($"lockes/{lockeId}/players/{Uri.EscapeDataString(playerTag)}/rosterSnapshot.json", ct);
+        if (string.IsNullOrWhiteSpace(texto) || texto == "null") return null;
+        return JsonSerializer.Deserialize<RosterSnapshot>(texto, Json);
+    }
+
+    /// <summary>PUT /lockes/{id}/players/{tag}/rosterSnapshot.json → guarda equipo+cajas sin spoilers.</summary>
+    public async Task<bool> GuardarRosterSnapshotAsync(string lockeId, string playerTag, RosterSnapshot snapshot, CancellationToken ct = default)
+    {
+        var json = JsonSerializer.Serialize(snapshot, Json);
+        using var respuesta = await EnviarConAuthAsync(token => new HttpRequestMessage(HttpMethod.Put,
+            ConAuth($"lockes/{lockeId}/players/{Uri.EscapeDataString(playerTag)}/rosterSnapshot.json", token))
+        {
+            Content = new StringContent(json, Encoding.UTF8, "application/json"),
+        }, ct: ct);
+        return respuesta.IsSuccessStatusCode;
+    }
+
+    /// <summary>GET /lockes/{id}/players/{tag}/pokemonLocks.json → Escudo y Rechazo por PID.</summary>
+    public async Task<PokemonLocks?> LeerBloqueosAsync(string lockeId, string playerTag, CancellationToken ct = default)
+    {
+        var texto = await LeerRutaAsync($"lockes/{lockeId}/players/{Uri.EscapeDataString(playerTag)}/pokemonLocks.json", ct);
+        if (string.IsNullOrWhiteSpace(texto) || texto == "null") return null;
+        return JsonSerializer.Deserialize<PokemonLocks>(texto, Json);
+    }
+
+    /// <summary>PUT /lockes/{id}/players/{tag}/pokemonLocks.json → guarda Escudo y Rechazo por PID.</summary>
+    public async Task GuardarBloqueosAsync(string lockeId, string playerTag, PokemonLocks bloqueos, CancellationToken ct = default)
+    {
+        var json = JsonSerializer.Serialize(bloqueos, Json);
+        using var respuesta = await EnviarConAuthAsync(token => new HttpRequestMessage(HttpMethod.Put,
+            ConAuth($"lockes/{lockeId}/players/{Uri.EscapeDataString(playerTag)}/pokemonLocks.json", token))
+        {
+            Content = new StringContent(json, Encoding.UTF8, "application/json"),
+        }, ct: ct);
+        respuesta.EnsureSuccessStatusCode();
+    }
+
+    /// <summary>PUT /lockes/{id}/players/{targetTag}/launcherQueue/{actionId}.json → encola nueva acción pending.</summary>
+    public async Task EncolarAccionAsync(string lockeId, string targetPlayerTag, string actionId, AccionLauncher accion, CancellationToken ct = default)
+    {
+        var ruta = RutaAccion(lockeId, targetPlayerTag, actionId);
+        var json = JsonSerializer.Serialize(accion, Json);
+        using var respuesta = await EnviarConAuthAsync(token => new HttpRequestMessage(HttpMethod.Put, ConAuth(ruta, token))
+        {
+            Content = new StringContent(json, Encoding.UTF8, "application/json"),
+        }, ct: ct);
+        respuesta.EnsureSuccessStatusCode();
+    }
+
+    /// <summary>GET /lockes/{id}/players/{tag}/trackerSummary.json → resumen numérico sin spoilers.</summary>
+    public async Task<TrackerSummary?> LeerTrackerSummaryAsync(string lockeId, string playerTag, CancellationToken ct = default)
+    {
+        var texto = await LeerRutaAsync($"lockes/{lockeId}/players/{Uri.EscapeDataString(playerTag)}/trackerSummary.json", ct);
+        if (string.IsNullOrWhiteSpace(texto) || texto == "null") return null;
+        return JsonSerializer.Deserialize<TrackerSummary>(texto, Json);
+    }
+
+    /// <summary>PUT /lockes/{id}/players/{tag}/trackerSummary.json → sube resumen numérico sin spoilers.</summary>
+    public async Task<bool> GuardarTrackerSummaryAsync(string lockeId, string playerTag, TrackerSummary summary, CancellationToken ct = default)
+    {
+        var json = JsonSerializer.Serialize(summary, Json);
+        using var respuesta = await EnviarConAuthAsync(token => new HttpRequestMessage(HttpMethod.Put,
+            ConAuth($"lockes/{lockeId}/players/{Uri.EscapeDataString(playerTag)}/trackerSummary.json", token))
+        {
+            Content = new StringContent(json, Encoding.UTF8, "application/json"),
+        }, ct: ct);
+        return respuesta.IsSuccessStatusCode;
     }
 
     /// <summary>
@@ -581,5 +707,9 @@ public sealed class FirebaseRtdbClient : IDisposable, IColaFirebase
         respuesta.EnsureSuccessStatusCode();
     }
 
-    public void Dispose() => _http.Dispose();
+    public void Dispose()
+    {
+        _http.Dispose();
+        _refreshLock.Dispose();
+    }
 }

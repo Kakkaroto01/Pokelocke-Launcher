@@ -63,11 +63,20 @@ public sealed class EmulatorService
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "PokeLockeLauncher", "datos", "emulador_3ds.json");
 
-    /// <summary>Ruta del ejecutable del emulador para cada consola (null si Switch/3DS sin externo).</summary>
-    public string? RutaExe(ConsolaJuego consola)
-        => consola == ConsolaJuego.Switch ? EmuladorSwitch()?.Ruta
-         : consola == ConsolaJuego.TresDs ? Emulador3DS()?.Ruta
-         : Path.Combine(_vendorDir, Carpeta(consola), NombreExe(consola));
+    /// <summary>Ruta del ejecutable del emulador para cada consola (con respaldo a azahar del vendor en 3DS).</summary>
+    public string? RutaExe(ConsolaJuego consola) => consola switch
+    {
+        ConsolaJuego.Anil => null,
+        ConsolaJuego.Switch => PokeLobby.PokeLocke.EmuladorSwitchConfig.EstaConfigurado
+            ? PokeLobby.PokeLocke.EmuladorSwitchConfig.RutaActual
+            : EmuladorSwitch()?.Ruta,
+        ConsolaJuego.TresDs => PokeLobby.PokeLocke.Emulador3DSConfig.EstaConfigurado
+            ? PokeLobby.PokeLocke.Emulador3DSConfig.RutaActual
+            : (!string.IsNullOrWhiteSpace(Emulador3DS()?.Ruta)
+                ? Emulador3DS()!.Ruta
+                : Path.Combine(_vendorDir, Carpeta(consola), NombreExe(consola))),
+        _ => Path.Combine(_vendorDir, Carpeta(consola), NombreExe(consola)),
+    };
 
     /// <summary>Lee la configuración del emulador externo de Switch (si existe).</summary>
     public EmuladorExterno? EmuladorSwitch()
@@ -115,11 +124,15 @@ public sealed class EmulatorService
             Process[] procesos;
             try { procesos = Process.GetProcessesByName(nombre); }
             catch { continue; }
+            Process? elegido = null;
             foreach (var p in procesos)
             {
-                if (p.Id == Environment.ProcessId) continue;
-                return p;   // un emulador real abierto
+                if (elegido is null && p.Id != Environment.ProcessId)
+                    elegido = p;
+                else
+                    p.Dispose();
             }
+            if (elegido is not null) return elegido;
         }
         return null;
     }
@@ -149,21 +162,21 @@ public sealed class EmulatorService
         if (consola == ConsolaJuego.Switch)
         {
             // Usa la configuración de sesión (cargada en MainWindow desde ajustes.json)
-            if (!PokeLobby.LauncherUi.EmuladorSwitch.Configurado)
+            if (!PokeLobby.PokeLocke.EmuladorSwitchConfig.EstaConfigurado)
                 throw new FileNotFoundException("no se lanza: Switch sin emulador configurado en Ajustes");
-            exe = PokeLobby.LauncherUi.EmuladorSwitch.Ruta;
-            argumentos = PokeLobby.PokeLocke.LanzamientoEmulador.Argumentos("Switch", rutaRom, PokeLobby.LauncherUi.EmuladorSwitch.Argumentos);
+            exe = PokeLobby.PokeLocke.EmuladorSwitchConfig.RutaActual;
+            argumentos = PokeLobby.PokeLocke.LanzamientoEmulador.Argumentos("Switch", rutaRom, PokeLobby.PokeLocke.EmuladorSwitchConfig.ArgumentosActuales);
             if (string.IsNullOrWhiteSpace(exe) || !File.Exists(exe))
                 throw new FileNotFoundException($"no se lanza: no existe el emulador externo \"{exe}\"");
         }
         else if (consola == ConsolaJuego.TresDs)
         {
             // 3DS: si hay emulador externo configurado (Citra, etc.), usarlo; si no, azahar del vendor
-            var externo3dsConfigurado = PokeLobby.LauncherUi.Emulador3DS.Configurado;
+            var externo3dsConfigurado = PokeLobby.PokeLocke.Emulador3DSConfig.EstaConfigurado;
             if (externo3dsConfigurado)
             {
-                exe = PokeLobby.LauncherUi.Emulador3DS.Ruta;
-                argumentos = PokeLobby.PokeLocke.LanzamientoEmulador.Argumentos("3DS", rutaRom, null, PokeLobby.LauncherUi.Emulador3DS.Argumentos);
+                exe = PokeLobby.PokeLocke.Emulador3DSConfig.RutaActual;
+                argumentos = PokeLobby.PokeLocke.LanzamientoEmulador.Argumentos("3DS", rutaRom, null, PokeLobby.PokeLocke.Emulador3DSConfig.ArgumentosActuales);
                 if (string.IsNullOrWhiteSpace(exe) || !File.Exists(exe))
                     throw new FileNotFoundException($"no se lanza: no existe el emulador 3DS externo \"{exe}\"");
             }

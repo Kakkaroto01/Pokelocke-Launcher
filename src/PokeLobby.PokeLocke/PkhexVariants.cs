@@ -144,9 +144,11 @@ public static class PkhexVariants
             using var proceso = Process.Start(psi)
                 ?? throw new InvalidOperationException($"No se pudo iniciar {bridge}");
 
-            var salida = await proceso.StandardOutput.ReadToEndAsync();
-            var error = await proceso.StandardError.ReadToEndAsync();
-            await proceso.WaitForExitAsync();
+            var tareaSalida = proceso.StandardOutput.ReadToEndAsync();
+            var tareaError = proceso.StandardError.ReadToEndAsync();
+            await Task.WhenAll(tareaSalida, tareaError, proceso.WaitForExitAsync());
+            var salida = await tareaSalida;
+            var error = await tareaError;
 
             if (proceso.ExitCode == 0)
                 return new ResultadoAccion("", AccionEstado.Aplicada,
